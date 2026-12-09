@@ -92,7 +92,7 @@ buitenoppervlak A_o. De weerstanden aan de binnenzijde worden geschaald met
 d_o/d_i en zijn betrokken op het schone binnenoppervlak, zoals in de TEMA-praktijk.
 
 **Waarom geen dunne-wandbenadering:** bij 25×2 mm is d_o/d_i = 1,19. Met de demogetallen
-geeft de dunne-wandvorm een U die 12 % (schoon) tot 17 % (dag 150) te hoog is,
+geeft de dunne-wandvorm een U die 12 % (schoon) tot 18 % (dag 150) te hoog is,
 omdat de binnenweerstanden dan steeds zwaarder gaan wegen.
 
 **Bron:** Bergman e.a., *Fundamentals of Heat and Mass Transfer*, hoofdstukken
@@ -108,8 +108,11 @@ afslijting evenredig met de laagdikte. Dat geeft een asymptotische groei.
 ```
 R_f(t) = R_f∞ · (1 − e^(−t/τ))         t = tijd sinds laatste reiniging
 reinigen:  t := 0  →  R_f = 0
-δ      = R_f · λ_vuil                  (laagdikte)
-d_eff  = d_i − 2·δ                     (effectieve binnendiameter)
+
+cilindrische laag, consistent met [W2] (weerstand betrokken op het schone binnenoppervlak):
+R_f    = d_i · ln(d_i/d_eff) / (2·λ_vuil)
+d_eff  = d_i · exp(−2·R_f·λ_vuil / d_i)      (effectieve binnendiameter)
+δ      = (d_i − d_eff) / 2                   (laagdikte)
 ```
 
 | Symbool | Betekenis | Eenheid |
@@ -124,13 +127,15 @@ d_eff  = d_i − 2·δ                     (effectieve binnendiameter)
 
 **Geldigheid en aannames:**
 - Een uniforme laag in alle pijpen. De ruwheid van de wand blijft gelijk.
-- δ = R_f·λ_vuil is de vlakke-laagbenadering. De exacte cilindervorm is
-  d_eff = d_i·exp(−2·R_f·λ_vuil/d_i). Bij δ ≈ 1 mm in een pijp van 21 mm scheelt
-  dat ongeveer 5 % in δ. Dit is de bevestigde vereenvoudiging. Kandidaat om gelijk
-  te trekken met [W2].
-- Demowaarde R_f∞ = 2,4·10⁻³ m²·K/W. Dat ligt bewust boven de gebruikelijke
+- De laag wordt exact als cilinder gerekend, net als de pijpwand in [W2]. De vlakke
+  benadering δ = R_f·λ_vuil zou in de demo 5 % (dag 30) tot 13 % (dag 150) te dik uitkomen.
+- λ_vuil = 1,0 W/(m·K) (ordegrootte mineraal ketelsteen of cokes; organische
+  afzettingen liggen lager, 0,1–0,5). λ_vuil bepaalt hoe dik de laag is per
+  eenheid R_f, en dus hoe sterk de hydrauliek [W8, W9] reageert op dezelfde
+  thermische vervuiling.
+- Demowaarde R_f∞ = 2,9·10⁻³ m²·K/W. Dat ligt bewust boven de gebruikelijke
   ontwerpwaarden (ordegrootte 10⁻⁴–10⁻³ m²·K/W), zodat het einde van de
-  cyclus binnen de demo zichtbaar wordt.
+  cyclus binnen de demo zichtbaar wordt. Dag 150: δ ≈ 2,35 mm, d_eff 21 → 16,3 mm.
 
 **Bron:** Kern, D.Q. & Seaton, R.E. (1959), "A theoretical analysis of thermal
 surface fouling", *British Chemical Engineering* 4(5), 258–262. Typische
@@ -162,7 +167,7 @@ bisectie gevonden tussen p_sat(T_in) en p_leiding.
 **Aannames:** de stoom is verzadigd, het condensaat verlaat de mantel op T_s (niet
 onderkoeld), en de condenspot voert ideaal af.
 
-**Klep dicht:** dan zakt de mantel naar p_sat(T_in), bij de demogetallen 0,85 bar(a),
+**Klep dicht:** dan zakt de mantel naar p_sat(T_in), bij de demogetallen 0,846 bar(a),
 en is Q = 0. In de praktijk geeft dat onderdruk en kan de condensafvoer stagneren.
 Dat zit niet in het model, maar is een mogelijk leeronderwerp.
 
@@ -205,31 +210,44 @@ gebied geeft het model de foutcode `PRESSURE_OUT_OF_RANGE` of `TEMPERATURE_OUT_O
 
 ---
 
-## [W6] Verdampingswarmte — Watson-correlatie
+## [W6] Verdampingswarmte — tabel uit IAPWS-IF97
 
-**Wet:** de verdampingswarmte neemt af naar de kritieke temperatuur en is daar 0
-(correspondentie van toestanden).
+**Wet:** de verdampingswarmte is het enthalpieverschil tussen verzadigde damp en
+verzadigde vloeistof bij dezelfde druk: r = h_g − h_f. Hij neemt af met de druk en
+is 0 op het kritieke punt. Via Clausius-Clapeyron [W5] hangt r samen met de
+helling van de verzadigingslijn.
 
-```
-r(T) = r_ref · ((T_k − T)/(T_k − T_ref))^0,38
-T_k = 647,096 K ;  T_ref = 373,124 K (kookpunt bij 1 atm) ;  r_ref = 2256,5 kJ/kg
-```
+Het model interpoleert lineair in p in een tabel van 1 tot 12 bar(a), in
+stappen van 1 bar:
 
-**Geldigheid:** vloeistofgebied tot T_k. Met de standaardexponent 0,38 is de
-afwijking tussen 1 en 10 bar(a) hooguit 1,8 %. De afwijking neemt toe met de druk:
+| p [bar(a)] | T_sat [°C] | h_f [kJ/kg] | h_g [kJ/kg] | r = h_g − h_f [kJ/kg] |
+|---|---|---|---|---|
+| 1 | 99,61 | 417,44 | 2674,95 | 2257,5 |
+| 2 | 120,21 | 504,68 | 2706,24 | 2201,6 |
+| 3 | 133,53 | 561,46 | 2724,89 | 2163,4 |
+| 4 | 143,61 | 604,72 | 2738,06 | 2133,3 |
+| 5 | 151,84 | 640,19 | 2748,11 | 2107,9 |
+| 6 | 158,83 | 670,50 | 2756,14 | 2085,6 |
+| 7 | 164,95 | 697,14 | 2762,75 | 2065,6 |
+| 8 | 170,41 | 721,02 | 2768,30 | 2047,3 |
+| 9 | 175,36 | 742,72 | 2773,04 | 2030,3 |
+| 10 | 179,89 | 762,68 | 2777,12 | 2014,4 |
+| 11 | 184,07 | 781,20 | 2780,67 | 1999,5 |
+| 12 | 187,96 | 798,50 | 2783,77 | 1985,3 |
 
-| p [bar(a)] | stoomtabel r [kJ/kg] | model [kJ/kg] | afwijking |
-|---|---|---|---|
-| 1 | 2257,4 | 2257,7 | +0,01 % |
-| 3 | 2163,5 | 2147,2 | −0,75 % |
-| 6 | 2085,7 | 2058,4 | −1,31 % |
-| 10 | 2014,4 | 1979,4 | −1,74 % |
+**Herkomst:** h_f uit IF97 regio 1 en h_g uit IF97 regio 2, op T_sat(p) uit regio 4.
+De waarden zijn gegenereerd met `scripts/if97-referentie.js`. Dat script
+reproduceert alle zes verificatiewaarden van de norm (tabellen 5 en 15) binnen
+2·10⁻⁹ relatief. De tests controleren dat elke keer opnieuw.
 
-De test eist 2 %. Voor de leerdoelen is dat ruim voldoende. De energiebalans
-sluit binnen het model altijd exact, omdat beide kanten dezelfde r gebruiken.
+**Geldigheid en nauwkeurigheid:** 1–12 bar(a). Daarbinnen is de grootste afwijking
+van de lineaire interpolatie ten opzichte van IF97 0,16 % (bij ≈ 1,45 bar, waar de
+kromming het grootst is). Buiten de tabel wordt het randsegment lineair doorgetrokken.
+Dat gebeurt alleen bij klep dicht (mantel 0,85 bar(a), Q = 0); de afwijking is daar 0,15 %.
+De test eist < 0,5 % op de tabelpunten en in stappen van 0,1 bar daartussen.
 
-**Bron:** Watson, K.M. (1943), "Thermodynamics of the liquid state",
-*Industrial & Engineering Chemistry* 35(4), 398–406. Referentiewaarden: IAPWS-IF97.
+**Bron:** IAPWS R7-97(2012), regio 1 (vgl. 7, tabel 2) en regio 2 (vgl. 15–17,
+tabellen 10 en 11); verificatiewaarden tabellen 5 en 15.
 
 ---
 
@@ -251,7 +269,7 @@ Re ≥ 10 000          : Nu = 0,023 · Re^0,8 · Pr^0,4   (Dittus-Boelter, verwa
 
 **Geldigheid:**
 - Dittus-Boelter: Re ≥ 10 000, 0,6 ≤ Pr ≤ 160, L/d ≳ 10, matige temperatuurverschillen.
-  Demo: Pr = 13,5, L/d = 190, Re ≈ 50 000.
+  Demo: Pr = 13,5, L/d = 190, Re ≈ 54 000–59 000.
 - Nu = 3,66: volledig ontwikkelde laminaire stroming bij constante
   wandtemperatuur. Dat sluit aan bij condenserende stoom. Intreeffecten zijn
   verwaarloosd, wat conservatief is.
@@ -259,10 +277,12 @@ Re ≥ 10 000          : Nu = 0,023 · Re^0,8 · Pr^0,4   (Dittus-Boelter, verwa
   Het zorgt ervoor dat de grensgevallen (flow → 0) zonder sprongen verlopen.
 - Dittus-Boelter is een **empirische correlatie**.
 
-**Gevolg in dit model:** h_binnen wordt berekend met d_eff. In een vernauwde pijp
-stijgt de snelheid bij gelijke flow. Daardoor neemt h_binnen in de demo licht
-**toe** met de vervuiling (≈ 2 300 → 2 600 W/(m²·K)), ondanks de iets lagere flow.
-Het verlies aan U komt volledig van R_f.
+**Gevolg in dit model:** h_binnen wordt berekend met d_eff. Per pijp geldt
+h ∝ V̇^0,8 · d_eff^−1,8: minder flow verlaagt h, een nauwere pijp verhoogt h. In de
+demo wint de vernauwing. De flow zakt 28 % (98 → 71 m³/h), maar d_eff gaat van
+21 naar 16,3 mm. Daardoor stijgt de snelheid van 2,6 naar 3,1 m/s en neemt
+h_binnen **toe** (2 630 → 3 190 W/(m²·K)). Het verlies aan U komt volledig van R_f.
+h_binnen zou pas dalen als V̇ sterker zakt dan met (d_eff/d_i)^2,25.
 
 **Bron:** Dittus, F.W. & Boelter, L.M.K. (1930), *University of California
 Publications in Engineering* 2, 443–461; Bergman e.a., *Fundamentals of Heat and
@@ -292,7 +312,7 @@ f = 0,25 / [log₁₀(ε/(3,7·d_eff) + 5,74/Re^0,9)]²     Re ≥ 4 000 (Swamee
 **Gevolg van vervuiling:** bij gelijke volumestroom is v ∝ 1/d_eff², dus de
 wrijvingsterm schaalt als f/d_eff⁵. De term met K_pass schaalt als 1/d_eff⁴.
 Een laag van 1 mm (d 21 → 19 mm) geeft bij gelijke flow ≈ 1,6× de drukval over E-101.
-Een laag van 2 mm (21 → 17 mm) geeft ≈ 2,8× (alleen pijpwrijving: 2,9×; 1/d⁵ zou 2,9× geven).
+Een laag van 2 mm (21 → 17 mm) geeft ≈ 2,8× (alleen pijpwrijving: 2,95×; 1/d⁵ zou 2,9× geven).
 
 **Geldigheid:** Swamee-Jain 5 000 ≤ Re ≤ 10⁸ en 10⁻⁶ ≤ ε/d ≤ 10⁻² (binnen ±1–2 %
 van Colebrook). Vanaf 4 000 gebruikt, met interpolatie naar laminair. Het
@@ -325,6 +345,12 @@ werkpunt        : ΔP_pomp(V̇) = ΔP_sys(V̇)
 **Gedrag:** vervuiling maakt ΔP_E-101 groter, waardoor de systeemkromme steiler
 wordt. Het snijpunt schuift naar links: minder flow (FT-103) en meer opvoerdruk.
 De drukval over E-101 (PDT-104) stijgt.
+
+**Verdeling van de kringweerstand:** hoe sterk de flow reageert, hangt af van het
+aandeel van E-101 in de totale wrijving. Een vergelijkbare stijging van ΔP_E-101
+heeft weinig effect als de leidingen de meeste weerstand leveren. In de demo levert
+E-101 schoon 65 % (0,77 van 1,19 bar bij 98 m³/h). Op dag 150 is dat
+1,41 van 1,62 bar, en de circulatie is dan 28 % lager (98 → 71 m³/h).
 
 **Geldigheid:** de pompkromme is een kwadratische benadering van een
 centrifugaalpomp bij vast toerental. De systeemkromme gaat door de oorsprong
@@ -362,11 +388,22 @@ Kv   = Kv_max · stand                                (lineaire karakteristiek, 
 | F_γ | verhouding soortelijke warmtes / 1,4 | − |
 | x_T | kritische drukvalverhouding van de klep (fabrikant) | − |
 
-**Wat operators zien:** zolang de stroming kritisch is, verandert de klepstand
-nauwelijks terwijl PT-102 stijgt. Het stoomverbruik volgt de warmtevraag, en die
-daalt zelfs licht omdat de flow zakt. Pas in het subkritische gebied loopt de klep
-snel op naar 100 %. Op 100 % blijft de manteldruk ruim onder de 10 bar(a) leidingdruk
-(demo ≈ 8,8 bar(a)), omdat de klep zelf een drukval nodig heeft (klepverlies).
+**Les voor operators — PT-102 is het vroege signaal, niet de klepstand.**
+Zolang de stroming gesmoord (kritisch) is, hangt het stoomdebiet alleen af van de
+klepstand en de leidingdruk, en niet van de manteldruk. De regelaar hoeft de klep
+dan niet verder te openen om bij een hogere manteldruk evenveel stoom door te
+laten. De klepstand volgt alleen het stoomverbruik (ṁ ∝ stand), en dat volgt de
+warmtevraag Q = ṁ_proces·c_p·(SP − T_in). Omdat de circulatie zakt, daalt die
+warmtevraag. In de demo gaat de klep daardoor zelfs iets **dicht**
+(50,6 % → 46,8 % tussen dag 0 en dag 30), terwijl PT-102 ruim verdubbelt
+(2,4 → 5,4 bar(a)). Wie alleen op de klepstand let, ziet de vervuiling in deze fase
+dus niet. **De stijgende manteldruk is het vroege signaal.**
+
+Pas als p_mantel boven 0,55·p_leiding komt (subkritisch), gaat de tegendruk tellen
+en loopt de klep op: rond 46 % op dag 40, 60 % op dag 90, 86 % op dag 120 en
+100 % op dag 129. Op 100 % blijft de manteldruk onder de 10 bar(a) leidingdruk
+(demo ≈ 9,7 bar(a)), omdat de klep zelf een drukval nodig heeft om stoom door te
+laten (klepverlies).
 
 **Bron:** IEC 60534-2-1:2011, *Industrial-process control valves — Part 2-1: Flow
 capacity — Sizing equations for fluid flow under installed conditions*
@@ -428,9 +465,11 @@ warmte naar het proces gaat (Q = ṁ·c_p·(SP − T_in) daalt evenredig met ṁ
 | Procesmedium | ρ 850 kg/m³, c_p 2,2 kJ/(kg·K), μ 0,8 mPa·s, λ 0,13 W/(m·K) |
 | Temperaturen | T_in 95 °C, setpoint 115 °C |
 | Stoom | leiding 10 bar(a) verzadigd, h_buiten 8 000 W/(m²·K), R_f,buiten 1·10⁻⁴ m²·K/W |
-| Vervuiling | R_f∞ 2,4·10⁻³ m²·K/W, τ 60 dagen, λ_vuil 0,5 W/(m·K) |
-| Pomp P-101 | H₀ 25 m, V̇_max 150 m³/h |
-| Leidingen | k = 1,6·10⁸ Pa/(m³/s)² |
-| Klep TV-101 | Kv_max 20 m³/h, lineair, x_k = 0,45 |
+| Vervuiling | R_f∞ 2,9·10⁻³ m²·K/W, τ 60 dagen, λ_vuil 1,0 W/(m·K) |
+| Pomp P-101 | H₀ 25 m, V̇_max 150 m³/h (ongewijzigd) |
+| Leidingen | k = 5,6·10⁷ Pa/(m³/s)² → E-101 schoon 65 % van de kringwrijving |
+| Klep TV-101 | Kv_max 34 m³/h, lineair, x_k = 0,45 → schoon 50,6 % open |
+
+Afgestemd gedrag: TV-101 op 100 % vanaf dag 129; circulatie −28 % tussen dag 0 en 150.
 
 Alle getallen zijn zelf gekozen en plausibel, en komen niet van een bestaande installatie.

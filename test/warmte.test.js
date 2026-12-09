@@ -54,6 +54,20 @@ test('R_f = 0: U_o is de schone waarde; R_f(0) = 0 en reinigen zet terug', () =>
   assert.equal(s0.effectiveDiameter, dIn);
 });
 
+test('laagdikte cilindrisch: R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil) klopt terug', () => {
+  const lam = cfg.fouling.depositConductivity;
+  for (const rf of [1e-4, 1e-3, 2e-3, 3e-3]) {
+    const dEff = M.effectiveDiameter(rf, lam, dIn);
+    approxRel(dIn * Math.log(dIn / dEff) / (2 * lam), rf, 1e-12, `R_f = ${rf}:`);
+    approxRel(M.depositThickness(rf, lam, dIn), (dIn - dEff) / 2, 1e-12);
+    // cilindrische laag is dunner dan de vlakke benadering R_f·λ_vuil
+    assert.ok(M.depositThickness(rf, lam, dIn) < rf * lam);
+  }
+  const s = M.solveSteadyState(cfg, { time: 90 * DAY });
+  approxRel(s.effectiveDiameter, M.effectiveDiameter(s.foulingResistance, lam, dIn), 1e-12);
+  approxRel(s.depositThickness, (dIn - s.effectiveDiameter) / 2, 1e-12);
+});
+
 test('Kern-Seaton: monotoon stijgend naar R_f∞, 63 % na één τ', () => {
   const { asymptoticResistance: rInf, timeConstant: tau } = cfg.fouling;
   let prev = -1;

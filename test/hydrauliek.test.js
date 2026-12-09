@@ -63,6 +63,25 @@ test('steilere systeemkromme → minder flow', () => {
   assert.ok(M.operatingPoint(cfg, d).flow < M.operatingPoint(cfg, dIn).flow);
 });
 
+test('schoon levert E-101 60–70 % van de wrijvingsweerstand van de kring', () => {
+  const op = M.operatingPoint(cfg, dIn);
+  const dpE = M.exchangerPressureDrop(op.flow, cfg, dIn).total;
+  const dpPipe = cfg.piping.resistance * op.flow ** 2;
+  const share = dpE / (dpE + dpPipe);
+  assert.ok(share >= 0.60 && share <= 0.70, `aandeel E-101 ${(share * 100).toFixed(1)} %`);
+});
+
+test('circulatie zakt 25–30 % tussen dag 0 en dag 150', () => {
+  const a = M.solveSteadyState(cfg, { time: 0 });
+  const b = M.solveSteadyState(cfg, { time: 150 * DAY });
+  const drop = 1 - b.flow / a.flow;
+  assert.ok(drop >= 0.25 && drop <= 0.30, `daling ${(drop * 100).toFixed(1)} %`);
+  // het mechanisme: pompkromme = systeemkromme in beide toestanden
+  for (const s of [a, b]) {
+    approxRel(M.pumpPressure(s.flow, cfg), M.systemPressure(s.flow, cfg, s.effectiveDiameter), 1e-8);
+  }
+});
+
 test('drukval E-101 stijgt en circulatie daalt met R_f', () => {
   let prevDp = 0, prevFlow = Infinity;
   for (let day = 0; day <= 180; day += 15) {

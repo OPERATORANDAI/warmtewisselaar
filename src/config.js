@@ -49,10 +49,11 @@
 
     // Vervuiling binnenzijde (Kern-Seaton)
     fouling: {
-      asymptoticResistance: 2.4e-3, // m²·K/W  (R_f∞, demo: bewust zwaar; afgestemd zodat
-                                    //  TV-101 rond dag 125 op 100 % komt)
+      asymptoticResistance: 2.9e-3, // m²·K/W  (R_f∞, demo: bewust zwaar; afgestemd zodat
+                                    //  TV-101 rond dag 129 op 100 % komt)
       timeConstant: 60 * DAY,       // s (τ = 60 dagen)
-      depositConductivity: 0.5,     // W/(m·K)  (λ_vuil)
+      depositConductivity: 1.0,     // W/(m·K)  (λ_vuil, ordegrootte mineraal ketelsteen/cokes;
+                                    //  bepaalt hoe dik de laag is per eenheid R_f)
     },
 
     // Circulatiepomp P-101
@@ -62,13 +63,14 @@
     },
 
     // Leidingen van de gesloten kring (buiten E-101): ΔP = k·V²
+    // Gekozen zodat E-101 schoon ≈ 65 % van de kringwrijving levert.
     piping: {
-      resistance: 1.6e8,            // Pa/(m³/s)²  (≈ 0,8 bar bij 80 m³/h)
+      resistance: 5.6e7,            // Pa/(m³/s)²  (≈ 0,41 bar bij 98 m³/h)
     },
 
-    // Stoomklep TV-101
+    // Stoomklep TV-101 (schoon ≈ 50 % open)
     valve: {
-      kvMax: 20,                    // m³/h bij 100 % (lineaire karakteristiek)
+      kvMax: 34,                    // m³/h bij 100 % (lineaire karakteristiek)
       criticalPressureDropRatio: 0.45, // x_k = F_γ·x_T → kritisch als p_mantel < 0,55·p_leiding
     },
 

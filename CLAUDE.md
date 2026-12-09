@@ -17,6 +17,9 @@ Licentie MIT, © 2026 Wouter de Weerd.
    terug (bijv. `VALVE_SATURATED`), nooit tekst.
 4. **Huisstijl.** Gebruik alleen de CSS-variabelen uit `$HOME\vetzuurkolom`.
    **Vraag eerst toestemming voordat je buiten deze projectmap leest.**
+   Toestemming gegeven (2026-12-10): uit `$HOME\vetzuurkolom` mogen **alleen de
+   CSS-variabelen** gelezen worden (kleuren, lettertypen, maten). Neem geen tekst,
+   code of andere bestanden over. Voor alles daarbuiten moet je opnieuw toestemming vragen.
 5. **Volgorde.** Eerst het rekenmodel als losse module, getest; pas daarna schermen.
 
 ## Afspraken
@@ -37,12 +40,13 @@ Licentie MIT, © 2026 Wouter de Weerd.
 1. Het proces stroomt door de pijpen (vervuilingszijde, te reinigen), de stoom zit in de mantel. R_f,buiten is klein en constant.
 2. Eén fase: het medium wordt in E-101 alleen verwarmd en kookt er niet.
 3. De stoom is verzadigd, het condensaat wordt niet onderkoeld, en de condenspot werkt ideaal.
-4. T_sat volgt IAPWS-IF97 regio 4. r volgt Watson (exponent 0,38).
+4. T_sat volgt IAPWS-IF97 regio 4. r = h_g − h_f komt uit een IF97-tabel (1–12 bar(a), stap 1 bar), lineair geïnterpoleerd.
 5. Nu = 3,66 bij Re ≤ 2300, Dittus-Boelter bij Re ≥ 10 000, lineair daartussen. h_buiten is constant.
 6. Geen dunne wand: U is betrokken op A_o, met de cilinderformule (zie [W2]).
-7. δ = R_f·λ_vuil en d_eff = d_i − 2δ. De ruwheid is constant.
+7. Laag cilindrisch: R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil), dus d_eff = d_i·exp(−2·R_f·λ_vuil/d_i). De ruwheid is constant.
 8. f = 64/Re laminair en Swamee-Jain turbulent.
 9. Gesloten kring: de systeemkromme bestaat alleen uit wrijving. De pompkromme is kwadratisch.
+   E-101 levert schoon 60–70 % van de kringwrijving.
 10. Klep volgens IEC 60534-2-1: kritisch onder 0,55·p_leiding, subkritisch daarboven, met een lineaire karakteristiek.
     De manteldruk volgt uit het evenwicht klepdebiet = condensatie.
 11. Ideale stationaire regelaar, begrensd op 0–100 %. Een PI-regelaar kan later.
@@ -55,20 +59,22 @@ src/model.js      rekenmodel (puur, geen DOM)
 src/config.js     demogetallen
 test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag
 scripts/trend.js  tabel van het verloop over de demo-tijdas (npm run trend)
+scripts/if97-referentie.js  IF97 regio 1+2 (h_f, h_g): bron van de r-tabel, gecontroleerd tegen de norm
 docs/wetten.md    alle formules met eenheden, geldigheid en bron
 ```
 
 ## Status
 
-**Stap 1 — rekenmodel (afgerond 2026-12-09)**
-- Model, config, 36 tests: alle tests slagen.
-- Afgestemd: R_f∞ = 2,4·10⁻³ m²·K/W, τ = 60 d, Kv_max = 20. TV-101 komt op dag 125 op 100 %.
-- Open aandachtspunten:
-  - δ = R_f·λ_vuil is de vlakke-laagbenadering, terwijl [W2] cilindrisch rekent.
-    De exacte vorm geeft ongeveer 5 % minder δ. Gelijktrekken?
-  - h_binnen stijgt licht met de vervuiling (hogere snelheid in de vernauwde pijp).
-  - Bij gesmoorde stroming blijft de klepstand vlak terwijl PT-102 stijgt. Dat is
-    een leerpunt voor de schermen.
+**Stap 1 — rekenmodel (afgerond 2026-12-09, bijgewerkt 2026-12-10)**
+- Model, config, 44 tests: alle tests slagen.
+- Afgestemd: Kv_max = 34 (schoon 50,6 %), k_leiding = 5,6·10⁷ (E-101 65 %),
+  λ_vuil = 1,0, R_f∞ = 2,9·10⁻³ m²·K/W, τ = 60 d. TV-101 komt op dag 129 op 100 %.
+  De circulatie zakt 28 % tussen dag 0 en dag 150.
+- Leerpunt voor de schermen: bij gesmoorde stroming volgt de klepstand alleen het
+  stoomverbruik (licht dalend), terwijl PT-102 ruim verdubbelt. PT-102 is het vroege signaal.
+- Open aandachtspunt: h_binnen stijgt met de vervuiling (2 630 → 3 190 W/m²K).
+  De vernauwing verhoogt de snelheid meer dan de lagere flow die verlaagt
+  (zie [W7]). Er moet nog besloten worden of dat zo blijft.
 
-**Volgende stap (nog niet gestart):** schermen + taaltabel. Vraag eerst
-toestemming om de CSS-variabelen in `$HOME\vetzuurkolom` te lezen.
+**Volgende stap (nog niet gestart):** schermen + taaltabel. De toestemming voor de
+CSS-variabelen in `$HOME\vetzuurkolom` is gegeven (zie regel 4).

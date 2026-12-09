@@ -14,6 +14,7 @@ function row(day) {
     'R_f [m²K/W]': s.foulingResistance.toExponential(2),
     'δ [mm]': (s.depositThickness * 1000).toFixed(2),
     'U_o [W/m²K]': s.U.toFixed(0),
+    'h_binnen [W/m²K]': s.hInside.toFixed(0),
     'p_mantel [bar(a)]': u.paToBar(s.shellPressure).toFixed(2),
     'klep [%]': (s.valveOpening * 100).toFixed(1),
     regime: s.valveRegime === 'CRITICAL' ? 'kritisch' : s.valveRegime === 'SUBCRITICAL' ? 'subkritisch' : 'dicht',

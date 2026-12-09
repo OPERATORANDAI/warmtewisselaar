@@ -30,10 +30,14 @@
   const KELVIN = 273.15;
   const DAY_SECONDS = 86400;
 
-  // Watson-referentiepunt: kookpunt bij 1 atm (IAPWS-IF97).
-  const WATSON_T_REF = 373.124;   // K
-  const WATSON_R_REF = 2256.5e3;  // J/kg
-  const WATSON_EXPONENT = 0.38;
+  // Verdampingswarmte r = h_g − h_f [kJ/kg] bij 1..12 bar(a), uit IAPWS-IF97
+  // (regio 1 en 2 op de verzadigingslijn; gegenereerd en gecontroleerd met
+  // scripts/if97-referentie.js tegen de verificatiewaarden van de norm).
+  const LATENT_TABLE_BAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const LATENT_TABLE_KJ = [
+    2257.5, 2201.6, 2163.4, 2133.3, 2107.9, 2085.6,
+    2065.6, 2047.3, 2030.3, 2014.4, 1999.5, 1985.3,
+  ];
 
   // Kv-definitie: m³/h water (1000 kg/m³) bij 1 bar drukval.
   const KV_RHO_REF = 1000;      // kg/m³
@@ -113,11 +117,25 @@
     return Math.pow((2 * C) / (-B + Math.sqrt(B * B - 4 * A * C)), 4) * 1e6;
   }
 
-  // [W6] Verdampingswarmte — Watson-correlatie
+  // [W6] Verdampingswarmte — lineaire interpolatie in de IF97-tabel
+  /**
+   * Verdampingswarmte r [J/kg] bij verzadigingsdruk p [Pa].
+   * Lineair geïnterpoleerd tussen 1 en 12 bar(a); daarbuiten lineair
+   * doorgetrokken vanaf het randsegment (alleen gebruikt waar Q ≈ 0, bijv.
+   * klep dicht: mantel op p_sat(T_in) < 1 bar).
+   */
+  function latentHeatAtPressure(p) {
+    const bar = p / 1e5;
+    const xs = LATENT_TABLE_BAR, ys = LATENT_TABLE_KJ;
+    let i = 0;
+    while (i < xs.length - 2 && bar > xs[i + 1]) i++;
+    const w = (bar - xs[i]) / (xs[i + 1] - xs[i]);
+    return (ys[i] + w * (ys[i + 1] - ys[i])) * 1000;
+  }
+
   /** Verdampingswarmte r [J/kg] bij verzadigingstemperatuur T [K]. */
   function latentHeat(T) {
-    if (T >= T_CRIT) return 0;
-    return WATSON_R_REF * Math.pow((T_CRIT - T) / (T_CRIT - WATSON_T_REF), WATSON_EXPONENT);
+    return latentHeatAtPressure(saturationPressure(T));
   }
 
   // [W11] Stoomdichtheid — ideale gaswet bij verzadiging
@@ -135,9 +153,18 @@
     return rInf * (1 - Math.exp(-t / tau));
   }
 
-  /** Laagdikte δ [m] = R_f · λ_vuil. */
-  function depositThickness(rf, depositConductivity) {
-    return rf * depositConductivity;
+  /**
+   * Effectieve binnendiameter [m] uit de cilindrische laagweerstand,
+   * consistent met [W2]:  R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil)
+   *   →  d_eff = d_i · exp(−2·R_f·λ_vuil/d_i)
+   */
+  function effectiveDiameter(rf, depositConductivity, dIn) {
+    return dIn * Math.exp((-2 * rf * depositConductivity) / dIn);
+  }
+
+  /** Laagdikte δ [m] = (d_i − d_eff)/2. */
+  function depositThickness(rf, depositConductivity, dIn) {
+    return (dIn - effectiveDiameter(rf, depositConductivity, dIn)) / 2;
   }
 
   // ---------------------------------------------------------------------
@@ -347,9 +374,8 @@
     // Vervuiling → laagdikte → effectieve diameter
     const dIn = innerDiameter(ex);
     const rf = foulingResistance(time, cfg.fouling.asymptoticResistance, cfg.fouling.timeConstant);
-    const delta = depositThickness(rf, cfg.fouling.depositConductivity);
-    const dEff = dIn - 2 * delta;
-    if (!(dEff > 0)) throw new RangeError('TUBE_BLOCKED');
+    const dEff = effectiveDiameter(rf, cfg.fouling.depositConductivity, dIn);
+    const delta = (dIn - dEff) / 2;
 
     // Hydrauliek: werkpunt pomp P-101 in de gesloten kring
     const op = operatingPoint(cfg, dEff);
@@ -437,8 +463,9 @@
     constants: { G, R_STEAM, T_CRIT, P_CRIT, KELVIN, DAY_SECONDS, NU_LAMINAR, RE_LAMINAR, RE_TURBULENT_HEAT },
     units,
     bisect,
-    saturationTemperature, saturationPressure, latentHeat, steamDensity,
-    foulingResistance, depositThickness,
+    saturationTemperature, saturationPressure, latentHeat, latentHeatAtPressure, steamDensity,
+    latentTable: { bar: LATENT_TABLE_BAR.slice(), kJPerKg: LATENT_TABLE_KJ.slice() },
+    foulingResistance, effectiveDiameter, depositThickness,
     innerDiameter, outerArea, flowAreaPerPass,
     dittusBoelter, nusseltInside, overallCoefficient,
     lmtd, outletTemperature,

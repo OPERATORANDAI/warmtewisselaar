@@ -36,6 +36,20 @@ test('klep komt pas tussen dag 120 en 150 op 100 % en blijft daar', () => {
   }
 });
 
+test('kritische stroming: klep volgt alleen het stoomverbruik, PT-102 is het vroege signaal', () => {
+  const crit = run.filter((s) => s.valveRegime === 'CRITICAL');
+  assert.ok(crit.length > 10);
+  const first = crit[0], last = crit[crit.length - 1];
+  // gesmoord: ṁ ∝ klepstand, onafhankelijk van de manteldruk
+  for (const s of crit) {
+    assert.ok(Math.abs(s.valveOpening / first.valveOpening - s.steamFlow / first.steamFlow) < 1e-9);
+  }
+  // de klep gaat niet verder open (stoomverbruik daalt mee met de circulatie)
+  for (let i = 1; i < crit.length; i++) assert.ok(crit[i].valveOpening <= crit[i - 1].valveOpening + 1e-12);
+  // terwijl de manteldruk ruim verdubbelt
+  assert.ok(last.shellPressure > 2 * first.shellPressure, 'manteldruk stijgt te weinig');
+});
+
 test('regime: kritisch na reinigen, subkritisch aan het eind', () => {
   assert.equal(run[0].valveRegime, 'CRITICAL');
   assert.equal(run[run.length - 1].valveRegime, 'SUBCRITICAL');

@@ -60,7 +60,7 @@ test('geen warmtevraag (setpoint ≤ T_in): klep dicht', () => {
 test('schoon: regelaar haalt setpoint met weinig stoomdruk en kritische klep', () => {
   const s = M.solveSteadyState(cfg, { time: 0 });
   approxAbs(s.outletTemperature, cfg.process.setpoint, 1e-6);
-  assert.ok(s.valveOpening > 0 && s.valveOpening < 1);
+  assert.ok(s.valveOpening >= 0.45 && s.valveOpening <= 0.55, `klepstand schoon ${s.valveOpening}`);
   assert.ok(s.shellPressure < 3e5, `manteldruk ${s.shellPressure}`);
   assert.equal(s.valveRegime, 'CRITICAL');
 });
@@ -71,7 +71,7 @@ test('eind vervuiling: klep 100 %, subkritisch, setpoint niet gehaald, mantel < 
   assert.equal(s.valveOpening, 1);
   assert.equal(s.valveRegime, 'SUBCRITICAL');
   assert.ok(s.outletTemperature < cfg.process.setpoint - 0.1);
-  assert.ok(s.shellPressure < 0.95 * cfg.steamSide.headerPressure);
+  assert.ok(s.shellPressure < cfg.steamSide.headerPressure - 0.1e5, `manteldruk ${s.shellPressure}`);
   assert.ok(s.shellPressure > (1 - cfg.valve.criticalPressureDropRatio) * cfg.steamSide.headerPressure);
 });
 
