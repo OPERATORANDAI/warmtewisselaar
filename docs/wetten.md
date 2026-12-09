@@ -284,6 +284,17 @@ demo wint de vernauwing. De flow zakt 28 % (98 → 71 m³/h), maar d_eff gaat va
 h_binnen **toe** (2 630 → 3 190 W/(m²·K)). Het verlies aan U komt volledig van R_f.
 h_binnen zou pas dalen als V̇ sterker zakt dan met (d_eff/d_i)^2,25.
 
+**Bewuste afwijking van de TEMA-ontwerpconventie.** In het ontwerp van
+warmtewisselaars (TEMA-praktijk) rekent men h_binnen met de schone diameter d_i
+en stopt men alle vervuiling in R_f. Dat is handig bij het dimensioneren: de
+vervuilingstoeslag is één getal en de geometrie blijft vast. Deze module rekent
+h_binnen bewust met d_eff, zodat **hydrauliek en warmteoverdracht dezelfde
+diameter gebruiken**. De laag die de drukval verhoogt en de circulatie
+verlaagt [W8, W9], is dezelfde laag die de snelheid langs de wand verhoogt. Met
+de TEMA-conventie zou het model in één toestand twee verschillende pijpen
+beschrijven. Gevolg: in deze module komt het verlies aan warmteoverdracht volledig
+uit R_f, en de lagere circulatie zie je terug in Q en niet in h_binnen.
+
 **Bron:** Dittus, F.W. & Boelter, L.M.K. (1930), *University of California
 Publications in Engineering* 2, 443–461; Bergman e.a., *Fundamentals of Heat and
 Mass Transfer*, hoofdstuk Internal Flow.

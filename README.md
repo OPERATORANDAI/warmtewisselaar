@@ -15,22 +15,30 @@ Het eindproduct wordt één offline HTML-bestand. Een Engelse versie is voorzien
 
 ## Status
 
-Stap 1: het rekenmodel en de tests zijn klaar. De schermen volgen.
+Het rekenmodel en de offline leermodule zijn klaar. Open `dist/index.html` in een browser;
+er is geen internet of installatie nodig.
+
+![Simulator op dag 150](docs/screenshots/simulator-dag150.png)
 
 ## Gebruik
 
 Vereist [Node.js](https://nodejs.org/) 20 of nieuwer. Er zijn geen andere afhankelijkheden.
 
 ```sh
-npm test         # alle tests
-npm run trend    # verloop over de vervuilingscyclus als tabel
+npm test             # alle tests (incl. controle dat dist/index.html actueel is)
+npm run build        # bouwt dist/index.html
+npm run trend        # verloop over de vervuilingscyclus als tabel
+npm run screenshots  # Edge headless: consolecontrole + screenshots in docs/screenshots/
 ```
 
 ## Opbouw
 
 | Pad | Inhoud |
 |---|---|
+| `dist/index.html` | de leermodule: één offline bestand |
 | `src/model.js` | rekenmodel (SI-eenheden, geen schermtekst) |
+| `src/i18n.js` | taaltabel: alle schermtekst |
+| `src/ui/` | sjabloon, stijl en app |
 | `src/config.js` | demogetallen (zelf gekozen) |
 | `test/` | tests met `node:test` |
 | `docs/wetten.md` | formules, eenheden, geldigheid en bronnen |

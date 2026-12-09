@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warmtewisselaar E-101</title>
+<style>
+/*
+ * Stijl leermodule warmtewisselaar.
+ * Kleuren en maten: uitsluitend CSS-variabelen uit de huisstijl ($HOME\vetzuurkolom),
+ * met hetzelfde licht/donker-mechanisme (data-thema + prefers-color-scheme).
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+
+/* ---- Huisstijlvariabelen (licht) ---- */
+:root {
+  --achtergrond: #f4f6f8;
+  --vlak: #ffffff;
+  --vlak-rand: #d3dae1;
+  --vlak-diep: #e9edf1;
+  --tekst: #1b2733;
+  --tekst-zacht: #4a5a6a;
+  --tekst-omgekeerd: #ffffff;
+  --accent: #1f5f8b;
+  --accent-zacht: #d7e6f0;
+  --accent-rand: #17486a;
+  --wet: #2d6a4f;
+  --wet-zacht: #dcefe4;
+  --correlatie: #8a5a00;
+  --correlatie-zacht: #f7ecd5;
+  --aanname: #5b4b8a;
+  --aanname-zacht: #e7e2f3;
+  --schema-lijn: #56697c;
+  --schema-vlak: #ffffff;
+  --schema-rand: #3d4f61;
+  --schema-damp: #7ba7c7;
+  --schema-vloeistof: #3d6a8f;
+  --schema-pitch: #6b5540;
+  --schema-geselecteerd: #1f5f8b;
+  --meet: #0b4f8a;
+  --alarm: #a3231b;
+  --alarm-vlak: #fbe9e7;
+  --loopt: #3aa655;
+  --regelaar-vlak: #e4edf5;
+  --radius: 6px;
+  --rand: 1px;
+  --rand-dik: 3px;
+  --ruimte: 16px;
+}
+
+/* ---- Huisstijlvariabelen (donker) ---- */
+:root[data-thema='donker'] {
+  --achtergrond: #11181f;
+  --vlak: #1a242e;
+  --vlak-rand: #33424f;
+  --vlak-diep: #141d25;
+  --tekst: #e8eef4;
+  --tekst-zacht: #a9bacb;
+  --tekst-omgekeerd: #11181f;
+  --accent: #6fb2dd;
+  --accent-zacht: #1c3444;
+  --accent-rand: #8cc6ea;
+  --wet: #7fc9a4;
+  --wet-zacht: #16302a;
+  --correlatie: #d9ab5c;
+  --correlatie-zacht: #33290f;
+  --aanname: #b5a6e0;
+  --aanname-zacht: #241f36;
+  --schema-lijn: #90a4b8;
+  --schema-vlak: #1a242e;
+  --schema-rand: #a9bacb;
+  --schema-damp: #6fa5cc;
+  --schema-vloeistof: #8cc6ea;
+  --schema-pitch: #b09a7c;
+  --schema-geselecteerd: #6fb2dd;
+  --meet: #9fd3f5;
+  --alarm: #ff8a80;
+  --alarm-vlak: #3a1f1d;
+  --loopt: #2f8f4e;
+  --regelaar-vlak: #22364a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-thema='licht']) {
+    --achtergrond: #11181f;
+    --vlak: #1a242e;
+    --vlak-rand: #33424f;
+    --vlak-diep: #141d25;
+    --tekst: #e8eef4;
+    --tekst-zacht: #a9bacb;
+    --tekst-omgekeerd: #11181f;
+    --accent: #6fb2dd;
+    --accent-zacht: #1c3444;
+    --accent-rand: #8cc6ea;
+    --wet: #7fc9a4;
+    --wet-zacht: #16302a;
+    --correlatie: #d9ab5c;
+    --correlatie-zacht: #33290f;
+    --aanname: #b5a6e0;
+    --aanname-zacht: #241f36;
+    --schema-lijn: #90a4b8;
+    --schema-vlak: #1a242e;
+    --schema-rand: #a9bacb;
+    --schema-damp: #6fa5cc;
+    --schema-vloeistof: #8cc6ea;
+    --schema-pitch: #b09a7c;
+    --schema-geselecteerd: #6fb2dd;
+    --meet: #9fd3f5;
+    --alarm: #ff8a80;
+    --alarm-vlak: #3a1f1d;
+    --loopt: #2f8f4e;
+    --regelaar-vlak: #22364a;
+  }
+}
+
+/* ---- Basis ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--achtergrond);
+  color: var(--tekst);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: var(--rand-dik) solid var(--accent); outline-offset: 2px; }
+.noscript { padding: var(--ruimte); }
+
+/* ---- Kop ---- */
+.kop {
+  display: flex; gap: var(--ruimte); align-items: flex-start; justify-content: space-between;
+  padding: var(--ruimte) var(--ruimte) 0; max-width: 1280px; margin: 0 auto;
+}
+.kop h1 { font-size: 1.5rem; }
+.kop__sub { margin: 4px 0 0; color: var(--tekst-zacht); font-size: 0.95rem; }
+
+/* ---- Knoppen ---- */
+.knop {
+  border: var(--rand) solid var(--vlak-rand); background: var(--vlak); border-radius: var(--radius);
+  padding: 8px 14px; cursor: pointer; min-height: 40px; white-space: nowrap;
+}
+.knop:hover { border-color: var(--accent); }
+.knop--primair { background: var(--accent); border-color: var(--accent-rand); color: var(--tekst-omgekeerd); }
+.knop--klein { padding: 6px 10px; min-height: 36px; font-size: 0.875rem; }
+
+/* ---- Bediening (tijdschuif + status) ---- */
+.bediening {
+  max-width: 1280px; margin: var(--ruimte) auto 0; padding: 12px var(--ruimte);
+  background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius);
+}
+@media (min-width: 1312px) { .bediening { margin-left: auto; margin-right: auto; } }
+@media (max-width: 1311px) { .bediening { margin-left: var(--ruimte); margin-right: var(--ruimte); } }
+.bediening__rij { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.dag { display: flex; align-items: baseline; gap: 8px; min-width: 7.5rem; }
+.dag__label { color: var(--tekst-zacht); font-size: 0.875rem; }
+.dag__waarde { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#dag { flex: 1 1 240px; min-width: 200px; accent-color: var(--accent); height: 32px; }
+.knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
+.bediening__sinds { margin: 6px 0 0; color: var(--tekst-zacht); font-size: 0.875rem; }
+
+.status {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--radius);
+  border: var(--rand) solid var(--vlak-rand); background: var(--vlak-diep);
+  display: grid; gap: 4px;
+}
+.status__label { font-weight: 700; }
+.status__label::before { content: "✓ "; color: var(--loopt); }
+.status--alarm { background: var(--alarm-vlak); border-color: var(--alarm); }
+.status--alarm .status__label { color: var(--alarm); }
+.status--alarm .status__label::before { content: "⚠ "; color: var(--alarm); }
+.status__regime { color: var(--tekst-zacht); font-size: 0.9rem; }
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex; gap: 4px; max-width: 1280px; margin: var(--ruimte) auto 0; padding: 0 var(--ruimte);
+  border-bottom: var(--rand) solid var(--vlak-rand);
+}
+.tab {
+  border: var(--rand) solid transparent; border-bottom: none; background: none; cursor: pointer;
+  padding: 10px 18px; border-radius: var(--radius) var(--radius) 0 0; color: var(--tekst-zacht);
+  font-weight: 600; min-height: 44px; margin-bottom: -1px;
+}
+.tab[aria-selected='true'] {
+  background: var(--vlak); border-color: var(--vlak-rand); color: var(--tekst);
+  box-shadow: inset 0 var(--rand-dik) 0 var(--accent);
+}
+
+/* ---- Panelen en kaarten ---- */
+main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
+.paneel[hidden] { display: none; }
+.kaart {
+  background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius);
+  padding: var(--ruimte); margin-bottom: var(--ruimte); min-width: 0;
+}
+.kaart__titel { font-size: 1.1rem; margin-bottom: 4px; }
+.hint { margin: 0 0 8px; color: var(--tekst-zacht); font-size: 0.875rem; }
+
+.schema-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); }
+.schema-indeling > .kaart { margin-bottom: 0; }
+@media (min-width: 1000px) { .schema-indeling { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); } }
+
+.sim-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); margin-bottom: var(--ruimte); }
+.sim-indeling > .kaart { margin-bottom: 0; }
+@media (min-width: 1000px) { .sim-indeling { grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); } }
+
+/* ---- Procesbeeld ---- */
+.procesvak { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.procesvak svg { display: block; width: 100%; height: auto; }
+.proces text { fill: var(--tekst); font-size: 13px; }
+.proces .label-zacht { fill: var(--tekst-zacht); font-size: 11px; }
+.proces .vat, .proces .kop-e, .proces .mantel, .proces .pomp, .proces .pot {
+  fill: var(--schema-vlak); stroke: var(--schema-rand); stroke-width: 2;
+}
+.proces .pijpje { stroke: var(--schema-lijn); stroke-width: 2; fill: none; }
+.proces .lijn { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.proces .lijn--proces { stroke: var(--schema-vloeistof); }
+.proces .lijn--stoom { stroke: var(--schema-damp); }
+.proces .lijn--condensaat { stroke: var(--schema-vloeistof); stroke-width: 2; }
+.proces .lijn--signaal { stroke: var(--schema-lijn); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.proces .lijn--impuls { stroke: var(--schema-lijn); stroke-width: 1.25; stroke-dasharray: 2 3; }
+.proces .pijl--proces { fill: var(--schema-vloeistof); }
+.proces .pijl--stoom { fill: var(--schema-damp); }
+.proces .klep { fill: var(--schema-vlak); stroke: var(--schema-rand); stroke-width: 2; }
+.proces .instr circle, .proces .instr rect.vak { fill: var(--schema-vlak); stroke: var(--meet); stroke-width: 1.75; }
+.proces .instr text { font-size: 11px; fill: var(--tekst); text-anchor: middle; font-weight: 600; }
+.proces .stam { stroke: var(--meet); stroke-width: 1.5; }
+.proces .vuil { fill: var(--schema-pitch); opacity: 0.85; }
+
+.proces .comp { cursor: pointer; }
+.proces .raak { fill: transparent; }
+.proces .comp:hover .omtrek, .proces .comp:focus-visible .omtrek { stroke: var(--schema-geselecteerd); stroke-width: 3; }
+.proces .comp:hover .raak, .proces .comp:focus-visible .raak { fill: var(--accent-zacht); opacity: 0.55; }
+.proces .comp.is-gekozen .omtrek { stroke: var(--schema-geselecteerd); stroke-width: 3.5; }
+.proces .comp.is-gekozen .raak { fill: var(--accent-zacht); opacity: 0.75; }
+.proces .comp:focus { outline: none; }
+
+.proces .tag rect { fill: var(--regelaar-vlak); stroke: var(--vlak-rand); stroke-width: 1; }
+.proces .tag text { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-anchor: middle; fill: var(--tekst); }
+.proces .tag.is-alarm rect { fill: var(--alarm-vlak); stroke: var(--alarm); stroke-width: 2; }
+.proces .tag.is-alarm text { fill: var(--alarm); }
+
+/* ---- Info-paneel ---- */
+.info h2 { font-size: 1.15rem; }
+.info__tag { color: var(--tekst-zacht); font-size: 0.875rem; margin: 2px 0 10px; }
+.info h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.info p, .info ul { margin: 0; }
+.info ul { padding-left: 1.2em; }
+.info li + li { margin-top: 4px; }
+.wetkaart {
+  border: var(--rand) solid var(--vlak-rand); border-left: var(--rand-dik) solid var(--wet);
+  border-radius: var(--radius); padding: 8px 10px; margin-bottom: 8px; background: var(--vlak);
+}
+.wetkaart--correlation { border-left-color: var(--correlatie); }
+.wetkaart--assumption { border-left-color: var(--aanname); }
+.wetkaart__soort {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  background: var(--wet-zacht); color: var(--wet);
+}
+.wetkaart--correlation .wetkaart__soort { background: var(--correlatie-zacht); color: var(--correlatie); }
+.wetkaart--assumption .wetkaart__soort { background: var(--aanname-zacht); color: var(--aanname); }
+.wetkaart__naam { display: block; font-size: 0.875rem; margin-top: 4px; }
+.formule {
+  display: block; margin-top: 4px; font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.85rem; background: var(--vlak-diep); padding: 6px 8px; border-radius: var(--radius);
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+}
+.nu { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; font-size: 0.9rem; }
+.nu dt { color: var(--tekst-zacht); }
+.nu dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---- KPI-tegels (alleen smal scherm) ---- */
+.kpi { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--ruimte); }
+.kpi__tegel { background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 8px 10px; }
+.kpi__naam { display: block; font-size: 0.75rem; color: var(--tekst-zacht); }
+.kpi__waarde { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi__tegel.is-alarm { border-color: var(--alarm); background: var(--alarm-vlak); }
+.kpi__tegel.is-alarm .kpi__waarde { color: var(--alarm); }
+@media (max-width: 699px) { .kpi { display: grid; } }
+
+/* ---- Pijpdoorsnede ---- */
+.pijp { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 12px; align-items: center; }
+@media (min-width: 1000px) { .pijp { grid-template-columns: 1fr; justify-items: center; } }
+.pijp svg { width: 100%; max-width: 220px; height: auto; display: block; }
+.pijp .wand { fill: var(--vlak-diep); stroke: var(--schema-rand); stroke-width: 1.5; }
+.pijp .laag { fill: var(--schema-pitch); }
+.pijp .stroom { fill: var(--schema-vloeistof); opacity: 0.35; }
+.pijp .schoon { fill: none; stroke: var(--tekst-zacht); stroke-width: 1; stroke-dasharray: 3 3; }
+.legenda { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
+.legenda li { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+.legenda .staal { width: 14px; height: 14px; border-radius: 3px; flex: none; border: var(--rand) solid var(--schema-rand); }
+.staal--wand { background: var(--vlak-diep); }
+.staal--laag { background: var(--schema-pitch); }
+.staal--stroom { background: var(--schema-vloeistof); opacity: 0.6; }
+.staal--schoon { background: none; border-style: dashed !important; }
+.pijp__wet { margin: 8px 0 0; font-size: 0.8rem; color: var(--tekst-zacht); }
+
+/* ---- Trends ---- */
+.trends { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 700px) { .trends { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .trends { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.trend { position: relative; border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 8px 10px 4px; }
+.trend__kop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.trend__titel { font-size: 0.875rem; font-weight: 600; }
+.trend__waarde { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend.is-alarm .trend__waarde { color: var(--alarm); }
+.trend svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+.trend .as { stroke: var(--vlak-rand); stroke-width: 1; }
+.trend .raster { stroke: var(--vlak-rand); stroke-width: 1; }
+.trend text { fill: var(--tekst-zacht); font-size: 10px; font-variant-numeric: tabular-nums; }
+.trend .reeks { fill: none; stroke: var(--meet); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend .ref { stroke: var(--tekst-zacht); stroke-width: 1; stroke-dasharray: 4 3; }
+.trend .band { fill: var(--alarm-vlak); }
+.trend .band-tekst { fill: var(--alarm); font-weight: 700; }
+.trend .gereinigd { stroke: var(--loopt); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.trend .cursor { stroke: var(--tekst); stroke-width: 1; }
+.trend .punt { fill: var(--meet); stroke: var(--vlak); stroke-width: 2; }
+.trend .zweef { stroke: var(--tekst-zacht); stroke-width: 1; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--vlak); border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius); padding: 3px 8px; font-size: 0.8rem; font-variant-numeric: tabular-nums;
+  white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); transform: translate(-50%, -100%);
+}
+.tip[hidden] { display: none; }
+
+/* ---- Tabel ---- */
+.tabelvak { margin-top: 12px; }
+.tabelvak summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+.tabelscroll { overflow-x: auto; }
+.tabelscroll table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; min-width: 100%; }
+.tabelscroll caption { text-align: left; color: var(--tekst-zacht); padding: 6px 0; }
+.tabelscroll th, .tabelscroll td { padding: 4px 8px; border-bottom: var(--rand) solid var(--vlak-rand); text-align: right; white-space: nowrap; }
+.tabelscroll th:first-child, .tabelscroll td:first-child { text-align: left; }
+.tabelscroll tr.is-alarm td { color: var(--alarm); }
+
+/* ---- Voet ---- */
+.voet { max-width: 1280px; margin: 0 auto; padding: 0 var(--ruimte) var(--ruimte); color: var(--tekst-zacht); font-size: 0.8rem; }
+
+/* ---- Onderdelenknoppen (alleen smal scherm) ---- */
+.chips { display: none; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  border: var(--rand) solid var(--vlak-rand); background: var(--vlak); border-radius: 999px;
+  padding: 6px 12px; min-height: 36px; font-size: 0.85rem; cursor: pointer;
+}
+.chip[aria-pressed='true'] { background: var(--accent-zacht); border-color: var(--accent); color: var(--tekst); font-weight: 600; }
+
+.knop--icoon { font-size: 1.15rem; line-height: 1; min-width: 40px; padding: 6px 10px; }
+
+/* ---- Smal scherm ---- */
+@media (max-width: 699px) {
+  :root { --ruimte: 12px; }
+  .kop h1 { font-size: 1.25rem; }
+  .kop__sub { font-size: 0.875rem; }
+  .bediening__rij { gap: 8px; }
+  #dag { flex-basis: 100%; order: 3; }
+  .knoppen { order: 2; }
+  .knop { padding: 8px 10px; }
+  .tab { padding: 10px 14px; flex: 1; }
+  .chips { display: flex; }
+}
+@media (max-width: 480px) {
+  .pijp { grid-template-columns: 1fr; justify-items: center; }
+  .pijp svg { max-width: 180px; }
+}
+</style>
+</head>
+<body>
+<noscript><p class="noscript" data-i18n="app.noscript"></p></noscript>
+
+<header class="kop">
+  <div class="kop__tekst">
+    <h1 data-i18n="app.title"></h1>
+    <p class="kop__sub" data-i18n="app.subtitle"></p>
+  </div>
+  <button type="button" class="knop knop--klein knop--icoon" id="thema" data-i18n-aria="app.theme" data-i18n-title="app.theme">◐</button>
+</header>
+
+<section class="bediening" aria-labelledby="dag-label">
+  <div class="bediening__rij">
+    <label class="dag" for="dag">
+      <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
+      <output id="dag-uit" class="dag__waarde" for="dag"></output>
+    </label>
+    <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
+    <div class="knoppen">
+      <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
+      <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
+      <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
+    </div>
+  </div>
+  <p class="bediening__sinds" id="sinds"></p>
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="status__label" id="status-label"></span>
+    <span class="status__tekst" id="status-tekst"></span>
+    <span class="status__regime" id="status-regime"></span>
+  </div>
+</section>
+
+<nav class="tabs" role="tablist" data-i18n-aria="tab.list">
+  <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
+  <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
+</nav>
+
+<main>
+  <section id="paneel-schema" class="paneel" role="tabpanel" aria-labelledby="tab-schema">
+    <div class="schema-indeling">
+      <div class="kaart kaart--schema">
+        <h2 class="kaart__titel" data-i18n="schema.title"></h2>
+        <p class="hint" data-i18n="schema.hint"></p>
+        <div class="procesvak" id="schema-svg"></div>
+        <div class="chips" id="chips" role="group" data-i18n-aria="schema.chips"></div>
+      </div>
+      <aside class="kaart info" id="info" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="paneel-simulator" class="paneel" role="tabpanel" aria-labelledby="tab-simulator" hidden>
+    <div class="kpi" id="kpi" data-i18n-aria="sim.kpi"></div>
+    <div class="sim-indeling">
+      <div class="kaart kaart--dcs">
+        <h2 class="kaart__titel" data-i18n="sim.title"></h2>
+        <div class="procesvak procesvak--dcs" id="dcs-svg"></div>
+      </div>
+      <div class="kaart kaart--pijp">
+        <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
+        <div id="pijp"></div>
+      </div>
+    </div>
+    <div class="kaart">
+      <h2 class="kaart__titel" data-i18n="sim.trends"></h2>
+      <p class="hint" data-i18n="sim.trendsHint"></p>
+      <div class="trends" id="trends"></div>
+      <details class="tabelvak">
+        <summary data-i18n="sim.table"></summary>
+        <div class="tabelscroll" id="tabel"></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="voet" data-i18n="app.footer"></footer>
+
+<script>
+/* src/config.js */
+/*
+ * Demogetallen voor E-101. Eigen, plausibele waarden — niet afkomstig van
+ * een bestaande installatie. Alles in SI; de praktische eenheid staat erachter.
+ *
+ * Tags: E-101 warmtewisselaar, P-101 circulatiepomp, TT-101/TIC-101/TV-101
+ * uitlaattemperatuur + stoomklep, PT-102 manteldruk, FT-103 circulatieflow,
+ * PDT-104 drukval E-101, TT-105 inlaattemperatuur.
+ *
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+(function (root, factory) {
+  const cfg = factory();
+  if (typeof module === 'object' && module.exports) module.exports = cfg;
+  else root.HXConfig = cfg;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const DAY = 86400;   // s
+  const K = 273.15;
+
+  return {
+    // Procesmedium (eenfasig, constante stofeigenschappen)
+    process: {
+      density: 850,                 // kg/m³
+      heatCapacity: 2200,           // J/(kg·K)
+      viscosity: 0.8e-3,            // Pa·s (0,8 mPa·s)
+      conductivity: 0.13,           // W/(m·K)
+      inletTemperature: 95 + K,     // K  (TT-105: 95 °C)
+      setpoint: 115 + K,            // K  (TIC-101: 115 °C)
+    },
+
+    // E-101: pijpenbundel, proces in de pijpen, stoom in de mantel
+    exchanger: {
+      tubeCount: 120,               // -
+      passes: 4,                    // - (pijpzijde)
+      outerDiameter: 0.025,         // m (25 mm)
+      wallThickness: 0.002,         // m (2 mm) → d_i = 21 mm
+      length: 4.0,                  // m
+      wallConductivity: 50,         // W/(m·K), koolstofstaal
+      roughness: 4.5e-5,            // m (0,045 mm), commercieel staal
+      minorLossPerPass: 1.5,        // - (in- en uitstroom + keerkamer per pass)
+    },
+
+    // Mantelzijde (condenserende stoom)
+    steamSide: {
+      headerPressure: 10e5,         // Pa (10 bar(a)), verzadigd
+      condensingCoefficient: 8000,  // W/(m²·K), filmcondensatie
+      foulingResistance: 1.0e-4,    // m²·K/W, schone stoom
+    },
+
+    // Vervuiling binnenzijde (Kern-Seaton)
+    fouling: {
+      asymptoticResistance: 2.9e-3, // m²·K/W  (R_f∞, demo: bewust zwaar; afgestemd zodat
+                                    //  TV-101 rond dag 129 op 100 % komt)
+      timeConstant: 60 * DAY,       // s (τ = 60 dagen)
+      depositConductivity: 1.0,     // W/(m·K)  (λ_vuil, ordegrootte mineraal ketelsteen/cokes;
+                                    //  bepaalt hoe dik de laag is per eenheid R_f)
+    },
+
+    // Circulatiepomp P-101
+    pump: {
+      shutoffHead: 25,              // m (H₀ bij nul debiet)
+      maxFlow: 150 / 3600,          // m³/s (150 m³/h bij H = 0)
+    },
+
+    // Leidingen van de gesloten kring (buiten E-101): ΔP = k·V²
+    // Gekozen zodat E-101 schoon ≈ 65 % van de kringwrijving levert.
+    piping: {
+      resistance: 5.6e7,            // Pa/(m³/s)²  (≈ 0,41 bar bij 98 m³/h)
+    },
+
+    // Stoomklep TV-101 (schoon ≈ 50 % open)
+    valve: {
+      kvMax: 34,                    // m³/h bij 100 % (lineaire karakteristiek)
+      criticalPressureDropRatio: 0.45, // x_k = F_γ·x_T → kritisch als p_mantel < 0,55·p_leiding
+    },
+
+    // Demo-tijdas
+    demo: {
+      days: [0, 30, 60, 90, 120, 150],
+      horizonDays: 180,
+    },
+  };
+});
+</script>
+<script>
+/* src/model.js */
+/*
+ * Rekenmodel stoomverwarmde warmtewisselaar E-101 met vervuiling.
+ *
+ * - Puur rekenwerk: geen DOM, geen schermtekst. Uitkomsten bevatten alleen
+ *   getallen en statuscodes (bijv. 'VALVE_SATURATED'); de vertaling naar
+ *   tekst gebeurt later via de taaltabel.
+ * - Intern uitsluitend SI-eenheden: Pa, K, W, kg/s, m, m³/s, s.
+ * - Elke formule staat met eenheden, geldigheid en bron in docs/wetten.md;
+ *   de nummers [W1]..[W12] verwijzen daarnaar.
+ * - Werkt in Node (require) en in de browser (window.HXModel), zodat het
+ *   later in één offline HTML-bestand kan worden opgenomen.
+ *
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.HXModel = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------------------------------------------------------------------
+  // Constanten
+  // ---------------------------------------------------------------------
+  const G = 9.80665;            // m/s², standaard valversnelling
+  const R_STEAM = 461.526;      // J/(kg·K), specifieke gasconstante water (IAPWS)
+  const T_CRIT = 647.096;       // K, kritieke temperatuur water (IAPWS)
+  const P_CRIT = 22.064e6;      // Pa, kritieke druk water (IAPWS)
+  const P_TRIPLE = 611.213;     // Pa, ondergrens IF97 regio 4
+  const KELVIN = 273.15;
+  const DAY_SECONDS = 86400;
+
+  // Verdampingswarmte r = h_g − h_f [kJ/kg] bij 1..12 bar(a), uit IAPWS-IF97
+  // (regio 1 en 2 op de verzadigingslijn; gegenereerd en gecontroleerd met
+  // scripts/if97-referentie.js tegen de verificatiewaarden van de norm).
+  const LATENT_TABLE_BAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const LATENT_TABLE_KJ = [
+    2257.5, 2201.6, 2163.4, 2133.3, 2107.9, 2085.6,
+    2065.6, 2047.3, 2030.3, 2014.4, 1999.5, 1985.3,
+  ];
+
+  // Kv-definitie: m³/h water (1000 kg/m³) bij 1 bar drukval.
+  const KV_RHO_REF = 1000;      // kg/m³
+  const KV_DP_REF = 1e5;        // Pa
+
+  // Overgangen stromingsregimes binnen de pijp.
+  const RE_LAMINAR = 2300;
+  const RE_TURBULENT_HEAT = 10000;  // ondergrens Dittus-Boelter
+  const RE_TURBULENT_FRICTION = 4000; // ondergrens Swamee-Jain (praktisch)
+  const NU_LAMINAR = 3.66;          // volledig ontwikkeld, constante wandtemperatuur
+
+  // ---------------------------------------------------------------------
+  // Hulpfuncties
+  // ---------------------------------------------------------------------
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+  /** Bisectie op een monotone functie met f(a) en f(b) van tegengesteld teken. */
+  function bisect(f, a, b, absTol, maxIter) {
+    let fa = f(a);
+    if (fa === 0) return a;
+    const fb = f(b);
+    if (fb === 0) return b;
+    if (Math.sign(fa) === Math.sign(fb)) throw new RangeError('NO_BRACKET');
+    let lo = a, hi = b;
+    for (let i = 0; i < (maxIter || 200); i++) {
+      const mid = 0.5 * (lo + hi);
+      const fm = f(mid);
+      if (fm === 0 || hi - lo < absTol) return mid;
+      if (Math.sign(fm) === Math.sign(fa)) { lo = mid; fa = fm; } else { hi = mid; }
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  const units = {
+    cToK: (c) => c + KELVIN,
+    kToC: (k) => k - KELVIN,
+    barToPa: (bar) => bar * 1e5,
+    paToBar: (pa) => pa / 1e5,
+    m3hToM3s: (m3h) => m3h / 3600,
+    m3sToM3h: (m3s) => m3s * 3600,
+    kgsToKgh: (kgs) => kgs * 3600,
+    wToKw: (w) => w / 1000,
+    daysToSeconds: (d) => d * DAY_SECONDS,
+  };
+
+  // ---------------------------------------------------------------------
+  // [W5] Verzadigingslijn water/stoom — IAPWS-IF97 regio 4
+  // ---------------------------------------------------------------------
+  const IF97_N = [
+    0,
+    0.11670521452767e4, -0.72421316703206e6, -0.17073846940092e2,
+    0.12020824702470e5, -0.32325550322333e7, 0.14915108613530e2,
+    -0.48232657361591e4, 0.40511340542057e6, -0.23855557567849,
+    0.65017534844798e3,
+  ];
+
+  /** Verzadigingstemperatuur [K] bij druk p [Pa]. IF97 vgl. 31. */
+  function saturationTemperature(p) {
+    if (!(p >= P_TRIPLE && p <= P_CRIT)) throw new RangeError('PRESSURE_OUT_OF_RANGE');
+    const n = IF97_N;
+    const beta = Math.pow(p / 1e6, 0.25);
+    const E = beta * beta + n[3] * beta + n[6];
+    const F = n[1] * beta * beta + n[4] * beta + n[7];
+    const Gc = n[2] * beta * beta + n[5] * beta + n[8];
+    const D = (2 * Gc) / (-F - Math.sqrt(F * F - 4 * E * Gc));
+    return (n[10] + D - Math.sqrt((n[10] + D) ** 2 - 4 * (n[9] + n[10] * D))) / 2;
+  }
+
+  /** Verzadigingsdruk [Pa] bij temperatuur T [K]. IF97 vgl. 30. */
+  function saturationPressure(T) {
+    if (!(T >= 273.15 && T <= T_CRIT)) throw new RangeError('TEMPERATURE_OUT_OF_RANGE');
+    const n = IF97_N;
+    const th = T + n[9] / (T - n[10]);
+    const A = th * th + n[1] * th + n[2];
+    const B = n[3] * th * th + n[4] * th + n[5];
+    const C = n[6] * th * th + n[7] * th + n[8];
+    return Math.pow((2 * C) / (-B + Math.sqrt(B * B - 4 * A * C)), 4) * 1e6;
+  }
+
+  // [W6] Verdampingswarmte — lineaire interpolatie in de IF97-tabel
+  /**
+   * Verdampingswarmte r [J/kg] bij verzadigingsdruk p [Pa].
+   * Lineair geïnterpoleerd tussen 1 en 12 bar(a); daarbuiten lineair
+   * doorgetrokken vanaf het randsegment (alleen gebruikt waar Q ≈ 0, bijv.
+   * klep dicht: mantel op p_sat(T_in) < 1 bar).
+   */
+  function latentHeatAtPressure(p) {
+    const bar = p / 1e5;
+    const xs = LATENT_TABLE_BAR, ys = LATENT_TABLE_KJ;
+    let i = 0;
+    while (i < xs.length - 2 && bar > xs[i + 1]) i++;
+    const w = (bar - xs[i]) / (xs[i + 1] - xs[i]);
+    return (ys[i] + w * (ys[i + 1] - ys[i])) * 1000;
+  }
+
+  /** Verdampingswarmte r [J/kg] bij verzadigingstemperatuur T [K]. */
+  function latentHeat(T) {
+    return latentHeatAtPressure(saturationPressure(T));
+  }
+
+  // [W11] Stoomdichtheid — ideale gaswet bij verzadiging
+  /** Dichtheid [kg/m³] van verzadigde stoom bij druk p [Pa], ideaal gas. */
+  function steamDensity(p) {
+    return p / (R_STEAM * saturationTemperature(p));
+  }
+
+  // ---------------------------------------------------------------------
+  // [W3] Vervuiling — Kern-Seaton
+  // ---------------------------------------------------------------------
+  /** R_f(t) [m²·K/W]; t = tijd sinds laatste reiniging [s]. */
+  function foulingResistance(t, rInf, tau) {
+    if (t <= 0) return 0;
+    return rInf * (1 - Math.exp(-t / tau));
+  }
+
+  /**
+   * Effectieve binnendiameter [m] uit de cilindrische laagweerstand,
+   * consistent met [W2]:  R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil)
+   *   →  d_eff = d_i · exp(−2·R_f·λ_vuil/d_i)
+   */
+  function effectiveDiameter(rf, depositConductivity, dIn) {
+    return dIn * Math.exp((-2 * rf * depositConductivity) / dIn);
+  }
+
+  /** Laagdikte δ [m] = (d_i − d_eff)/2. */
+  function depositThickness(rf, depositConductivity, dIn) {
+    return (dIn - effectiveDiameter(rf, depositConductivity, dIn)) / 2;
+  }
+
+  // ---------------------------------------------------------------------
+  // Geometrie
+  // ---------------------------------------------------------------------
+  function innerDiameter(ex) {
+    return ex.outerDiameter - 2 * ex.wallThickness;
+  }
+
+  /** Buitenoppervlak A_o [m²] = N·π·d_o·L. */
+  function outerArea(ex) {
+    return ex.tubeCount * Math.PI * ex.outerDiameter * ex.length;
+  }
+
+  /** Doorstroomd oppervlak per pass [m²] bij (effectieve) diameter d. */
+  function flowAreaPerPass(ex, d) {
+    return (ex.tubeCount / ex.passes) * Math.PI * d * d / 4;
+  }
+
+  // ---------------------------------------------------------------------
+  // [W7] Warmteoverdracht binnenzijde — Nusselt
+  // ---------------------------------------------------------------------
+  function dittusBoelter(re, pr) {
+    return 0.023 * Math.pow(re, 0.8) * Math.pow(pr, 0.4);
+  }
+
+  /**
+   * Nusselt-getal in de pijp:
+   *   Re ≤ 2300          → 3,66 (laminair, constante wandtemperatuur)
+   *   Re ≥ 10 000        → Dittus-Boelter (verwarmen: exponent Pr 0,4)
+   *   daartussen         → lineaire interpolatie in Re
+   */
+  function nusseltInside(re, pr) {
+    if (re <= RE_LAMINAR) return NU_LAMINAR;
+    if (re >= RE_TURBULENT_HEAT) return dittusBoelter(re, pr);
+    const w = (re - RE_LAMINAR) / (RE_TURBULENT_HEAT - RE_LAMINAR);
+    return NU_LAMINAR + w * (dittusBoelter(RE_TURBULENT_HEAT, pr) - NU_LAMINAR);
+  }
+
+  // ---------------------------------------------------------------------
+  // [W2] Totale warmtedoorgangscoëfficiënt op buitenoppervlak
+  // ---------------------------------------------------------------------
+  /**
+   * 1/U_o = d_o/(d_i·h_i) + R_f,i·d_o/d_i + d_o·ln(d_o/d_i)/(2λ_w) + R_f,o + 1/h_o
+   * Geeft U_o [W/(m²·K)] en de afzonderlijke weerstanden [m²·K/W].
+   */
+  function overallCoefficient(p) {
+    const ratio = p.dOut / p.dIn;
+    const resistances = {
+      inside: ratio / p.hIn,
+      foulingInside: p.foulingInside * ratio,
+      wall: (p.dOut * Math.log(ratio)) / (2 * p.wallConductivity),
+      foulingOutside: p.foulingOutside,
+      outside: 1 / p.hOut,
+    };
+    const total = resistances.inside + resistances.foulingInside + resistances.wall
+      + resistances.foulingOutside + resistances.outside;
+    return { U: 1 / total, totalResistance: total, resistances };
+  }
+
+  // ---------------------------------------------------------------------
+  // [W1] Logaritmisch gemiddeld temperatuurverschil en uitlaattemperatuur
+  // ---------------------------------------------------------------------
+  /** ΔT_lm [K] uit de twee eindverschillen; met de juiste limieten. */
+  function lmtd(dT1, dT2) {
+    if (dT1 <= 0 || dT2 <= 0) return 0;          // limiet: één eind zonder drijvende kracht
+    if (Math.abs(dT1 - dT2) <= 1e-9 * Math.max(dT1, dT2)) return 0.5 * (dT1 + dT2);
+    return (dT1 - dT2) / Math.log(dT1 / dT2);
+  }
+
+  /**
+   * Uitlaattemperatuur [K] bij condenserende stoom (T_s constant):
+   *   T_uit = T_s − (T_s − T_in)·exp(−U·A/(ṁ·c_p))
+   * Dit is Q = U·A·ΔT_lm, exact opgelost naar T_uit.
+   */
+  function outletTemperature(Ts, Tin, UA, mcp) {
+    if (Ts <= Tin) return Tin;     // stoom warmer dan proces is vereist voor condensatie
+    if (mcp <= 0) return Ts;       // geen flow: proces neemt de stoomtemperatuur aan
+    return Ts - (Ts - Tin) * Math.exp(-UA / mcp);
+  }
+
+  // ---------------------------------------------------------------------
+  // [W8] Drukval in de pijpen — Darcy-Weisbach
+  // ---------------------------------------------------------------------
+  function swameeJain(re, relRoughness) {
+    const x = Math.log10(relRoughness / 3.7 + 5.74 / Math.pow(re, 0.9));
+    return 0.25 / (x * x);
+  }
+
+  /** Darcy-wrijvingsfactor f [-]. */
+  function frictionFactor(re, relRoughness) {
+    if (re <= 0) throw new RangeError('REYNOLDS_NOT_POSITIVE');
+    if (re <= RE_LAMINAR) return 64 / re;
+    if (re >= RE_TURBULENT_FRICTION) return swameeJain(re, relRoughness);
+    const w = (re - RE_LAMINAR) / (RE_TURBULENT_FRICTION - RE_LAMINAR);
+    return 64 / RE_LAMINAR + w * (swameeJain(RE_TURBULENT_FRICTION, relRoughness) - 64 / RE_LAMINAR);
+  }
+
+  /**
+   * Drukval over de pijpbundel [Pa] bij volumestroom flow [m³/s] en
+   * effectieve diameter d [m]:
+   *   ΔP = n_pass·(f·L/d + K_pass)·ρ·v²/2
+   */
+  function exchangerPressureDrop(flow, cfg, d) {
+    const ex = cfg.exchanger;
+    const fl = cfg.process;
+    if (flow <= 0) return { friction: 0, minor: 0, total: 0, velocity: 0, reynolds: 0, frictionFactor: 0 };
+    const v = flow / flowAreaPerPass(ex, d);
+    const re = (fl.density * v * d) / fl.viscosity;
+    const f = frictionFactor(re, ex.roughness / d);
+    const dyn = 0.5 * fl.density * v * v;
+    const friction = ex.passes * f * (ex.length / d) * dyn;
+    const minor = ex.passes * ex.minorLossPerPass * dyn;
+    return { friction, minor, total: friction + minor, velocity: v, reynolds: re, frictionFactor: f };
+  }
+
+  // ---------------------------------------------------------------------
+  // [W9] Pompkromme, systeemkromme en werkpunt (gesloten kring)
+  // ---------------------------------------------------------------------
+  /** Opvoerdruk pomp [Pa]: ρ·g·H₀·(1 − (V/V_max)²). */
+  function pumpPressure(flow, cfg) {
+    const p = cfg.pump;
+    return cfg.process.density * G * p.shutoffHead * (1 - (flow / p.maxFlow) ** 2);
+  }
+
+  /** Systeemdruk [Pa]: alleen wrijving (gesloten kring, geen statische hoogte). */
+  function systemPressure(flow, cfg, d) {
+    return cfg.piping.resistance * flow * flow + exchangerPressureDrop(flow, cfg, d).total;
+  }
+
+  /** Werkpunt: volumestroom [m³/s] waarbij pompkromme = systeemkromme. */
+  function operatingPoint(cfg, d) {
+    const flow = bisect(
+      (q) => pumpPressure(q, cfg) - systemPressure(q, cfg, d),
+      0, cfg.pump.maxFlow, 1e-12, 200
+    );
+    return { flow, pumpPressure: pumpPressure(flow, cfg) };
+  }
+
+  // ---------------------------------------------------------------------
+  // [W10] Stoomklep — IEC 60534-2-1 (samendrukbaar medium)
+  // ---------------------------------------------------------------------
+  /**
+   * Massastroom door de klep [kg/s].
+   *   x   = (p1 − p2)/p1
+   *   x_k = F_γ·x_T  (kritische drukvalverhouding)
+   *   Y   = 1 − min(x, x_k)/(3·x_k)
+   *   ṁ   = Kv·Y·√(ρ_ref·min(x, x_k)·p1·ρ1 / Δp_ref) / 3600
+   * Kritisch (gesmoord) als x ≥ x_k: dan hangt ṁ niet meer af van p2.
+   * Lineaire karakteristiek: Kv = Kv_max · stand.
+   */
+  function valveFlow(opening, pUp, pDown, valveCfg) {
+    const x = Math.max(0, (pUp - pDown) / pUp);
+    const xk = valveCfg.criticalPressureDropRatio;
+    const xe = Math.min(x, xk);
+    const Y = 1 - xe / (3 * xk);
+    const kv = valveCfg.kvMax * clamp(opening, 0, 1);
+    const rho1 = steamDensity(pUp);
+    const massFlow = (kv / 3600) * Y * Math.sqrt((KV_RHO_REF * xe * pUp * rho1) / KV_DP_REF);
+    return { massFlow, critical: x >= xk, pressureDropRatio: x, expansionFactor: Y };
+  }
+
+  // ---------------------------------------------------------------------
+  // [W4] Stoomzijde: evenwicht klepdebiet = condensatie
+  // ---------------------------------------------------------------------
+  /** Condensaatstroom [kg/s] = Q/r bij manteldruk p. */
+  function condensationRate(p, Tin, UA, mcp) {
+    const Ts = saturationTemperature(p);
+    const Tout = outletTemperature(Ts, Tin, UA, mcp);
+    return (mcp * (Tout - Tin)) / latentHeat(Ts);
+  }
+
+  /**
+   * Manteldruk [Pa] bij gegeven klepstand: het punt waar wat de klep
+   * doorlaat gelijk is aan wat er condenseert.
+   * Klep dicht → mantel komt op de verzadigingsdruk van T_in (geen warmte).
+   */
+  function solveShellPressure(opening, pHeader, Tin, UA, mcp, valveCfg) {
+    const pLow = saturationPressure(Tin);
+    if (opening <= 0 || pHeader <= pLow) return pLow;
+    return bisect(
+      (p) => valveFlow(opening, pHeader, p, valveCfg).massFlow - condensationRate(p, Tin, UA, mcp),
+      pLow, pHeader, 1e-7, 300
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // Volledige stationaire toestand
+  // ---------------------------------------------------------------------
+  /**
+   * Rekent de stationaire toestand van E-101 uit.
+   * @param cfg     configuratie (zie src/config.js)
+   * @param options { time: s sinds reiniging (standaard 0),
+   *                  valveOpening: 0..1 voor handbediening; weglaten = regelaar TIC-101 }
+   * @returns object met SI-grootheden en statuscodes.
+   */
+  function solveSteadyState(cfg, options) {
+    const opts = options || {};
+    const time = opts.time || 0;
+    const ex = cfg.exchanger;
+    const fl = cfg.process;
+    const st = cfg.steamSide;
+    const Tin = fl.inletTemperature;
+    const SP = fl.setpoint;
+    const pHeader = st.headerPressure;
+
+    // Vervuiling → laagdikte → effectieve diameter
+    const dIn = innerDiameter(ex);
+    const rf = foulingResistance(time, cfg.fouling.asymptoticResistance, cfg.fouling.timeConstant);
+    const dEff = effectiveDiameter(rf, cfg.fouling.depositConductivity, dIn);
+    const delta = (dIn - dEff) / 2;
+
+    // Hydrauliek: werkpunt pomp P-101 in de gesloten kring
+    const op = operatingPoint(cfg, dEff);
+    const flow = op.flow;
+    const hyd = exchangerPressureDrop(flow, cfg, dEff);
+
+    // Warmteoverdracht
+    const pr = (fl.viscosity * fl.heatCapacity) / fl.conductivity;
+    const nu = nusseltInside(hyd.reynolds, pr);
+    const hIn = (nu * fl.conductivity) / dEff;
+    const uo = overallCoefficient({
+      hIn, hOut: st.condensingCoefficient, foulingInside: rf, foulingOutside: st.foulingResistance,
+      dOut: ex.outerDiameter, dIn, wallConductivity: ex.wallConductivity,
+    });
+    const area = outerArea(ex);
+    const UA = uo.U * area;
+    const massFlow = flow * fl.density;
+    const mcp = massFlow * fl.heatCapacity;
+
+    // Klepstand en manteldruk
+    let opening, pShell, control;
+    if (opts.valveOpening !== undefined) {
+      control = 'MANUAL';
+      opening = clamp(opts.valveOpening, 0, 1);
+      pShell = solveShellPressure(opening, pHeader, Tin, UA, mcp, cfg.valve);
+    } else if (SP <= Tin) {
+      control = 'NO_HEAT_DEMAND';
+      opening = 0;
+      pShell = solveShellPressure(0, pHeader, Tin, UA, mcp, cfg.valve);
+    } else {
+      // Ideale regelaar: benodigde T_s volgt exact uit de uitlaatvergelijking.
+      const e = mcp > 0 ? Math.exp(-UA / mcp) : 0;
+      const TsReq = (SP - Tin * e) / (1 - e);
+      const TsHeader = saturationTemperature(pHeader);
+      let openReq = Infinity, pReq = NaN;
+      if (TsReq < TsHeader) {
+        pReq = saturationPressure(TsReq);
+        const steamReq = (mcp * (SP - Tin)) / latentHeat(TsReq);
+        const capacity = valveFlow(1, pHeader, pReq, cfg.valve).massFlow;
+        openReq = capacity > 0 ? steamReq / capacity : Infinity;
+      }
+      if (openReq <= 1) {
+        control = 'ON_SETPOINT';
+        opening = openReq;
+        pShell = pReq;
+      } else {
+        control = 'VALVE_SATURATED';
+        opening = 1;
+        pShell = solveShellPressure(1, pHeader, Tin, UA, mcp, cfg.valve);
+      }
+    }
+
+    const Ts = saturationTemperature(pShell);
+    const Tout = outletTemperature(Ts, Tin, UA, mcp);
+    const Q = mcp * (Tout - Tin);
+    const valve = valveFlow(opening, pHeader, pShell, cfg.valve);
+    const r = latentHeat(Ts);
+
+    return {
+      time,
+      // vervuiling en geometrie
+      foulingResistance: rf, depositThickness: delta, effectiveDiameter: dEff,
+      // hydrauliek
+      flow, massFlow, velocity: hyd.velocity, reynolds: hyd.reynolds,
+      frictionFactor: hyd.frictionFactor,
+      exchangerPressureDrop: hyd.total, exchangerFrictionDrop: hyd.friction,
+      pumpPressure: op.pumpPressure,
+      // warmteoverdracht
+      prandtl: pr, nusselt: nu, hInside: hIn, U: uo.U, resistances: uo.resistances,
+      area, UA,
+      // stoomzijde
+      shellPressure: pShell, steamTemperature: Ts, latentHeat: r,
+      steamFlow: valve.massFlow, valveOpening: opening,
+      valveRegime: opening <= 0 ? 'CLOSED' : (valve.critical ? 'CRITICAL' : 'SUBCRITICAL'),
+      valvePressureDropRatio: valve.pressureDropRatio,
+      // proceszijde
+      inletTemperature: Tin, setpoint: SP, outletTemperature: Tout, heatDuty: Q,
+      lmtd: lmtd(Ts - Tin, Ts - Tout),
+      // regeling
+      control,
+    };
+  }
+
+  return {
+    constants: { G, R_STEAM, T_CRIT, P_CRIT, KELVIN, DAY_SECONDS, NU_LAMINAR, RE_LAMINAR, RE_TURBULENT_HEAT },
+    units,
+    bisect,
+    saturationTemperature, saturationPressure, latentHeat, latentHeatAtPressure, steamDensity,
+    latentTable: { bar: LATENT_TABLE_BAR.slice(), kJPerKg: LATENT_TABLE_KJ.slice() },
+    foulingResistance, effectiveDiameter, depositThickness,
+    innerDiameter, outerArea, flowAreaPerPass,
+    dittusBoelter, nusseltInside, overallCoefficient,
+    lmtd, outletTemperature,
+    frictionFactor, exchangerPressureDrop,
+    pumpPressure, systemPressure, operatingPoint,
+    valveFlow, condensationRate, solveShellPressure,
+    solveSteadyState,
+  };
+});
+</script>
+<script>
+/* src/i18n.js */
+/*
+ * Taaltabel: ALLE schermtekst van de leermodule staat hier.
+ * Een Engelse versie komt later als extra taal met dezelfde sleutels.
+ *
+ * Plaatshouders: {naam} wordt vervangen door een (al opgemaakte) waarde.
+ * Formules gebruiken de symbolen uit docs/wetten.md; [Wn] verwijst daarnaar.
+ *
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.HXI18n = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const nl = {
+    meta: { locale: 'nl-NL', htmlLang: 'nl' },
+
+    text: {
+      'app.title': 'Warmtewisselaar E-101',
+      'app.subtitle': 'Een stoomverwarmde warmtewisselaar die dichtslibt — leermodule voor procesoperators',
+      'app.noscript': 'Deze leermodule heeft JavaScript nodig.',
+      'app.footer': 'MIT-licentie · © 2026 Wouter de Weerd · Alle formules met bronnen: docs/wetten.md',
+      'app.theme': 'Wissel licht/donker',
+
+      'tab.list': 'Onderdelen van de leermodule',
+      'tab.schema': 'Schema',
+      'tab.simulator': 'Simulator',
+
+      'ctrl.day': 'Dag',
+      'ctrl.dayValue': 'Dag {day}',
+      'ctrl.sinceCleaning': '{days} dagen sinds reinigen',
+      'ctrl.clean': 'Reinigen',
+      'ctrl.reset': 'Opnieuw beginnen',
+      'ctrl.play': 'Afspelen',
+      'ctrl.pause': 'Pauze',
+      'ctrl.sliderLabel': 'Tijd in dagen sinds de start',
+
+      'status.label.ok': 'Op setpoint',
+      'status.label.alarm': 'Setpoint niet gehaald',
+      'status.ok': 'TIC-101 houdt TT-101 op setpoint ({sp}). TV-101 staat op {open}.',
+      'status.saturated': 'TV-101 staat op 100 %: er is geen regelreserve meer. TT-101 haalt het setpoint niet: {tt} in plaats van {sp}.',
+      'status.critical': 'Klep kritisch (gesmoorde stroming): de klepstand volgt alleen het stoomverbruik. Het vroege signaal van vervuiling is de stijgende manteldruk PT-102.',
+      'status.subcritical': 'Klep subkritisch: de manteldruk remt de stoomstroom, dus de klep moet verder open om dezelfde stoom door te laten.',
+
+      'schema.title': 'Procesbeeld',
+      'schema.hint': 'Klik op een onderdeel of instrument voor uitleg.',
+      'schema.chips': 'Onderdelen',
+      'schema.svgLabel': 'Procesbeeld van warmtewisselaar E-101 met pomp, stoomklep, condenspot en instrumenten',
+
+      'info.what': 'Wat het doet',
+      'info.law': 'Natuurwet en formule',
+      'info.wrong': 'Wat er in bedrijf misgaat',
+      'info.now': 'Nu, op dag {day}',
+      'kind.law': 'Natuurwet',
+      'kind.correlation': 'Empirische correlatie',
+      'kind.assumption': 'Modelaanname',
+
+      'sim.title': 'DCS-beeld',
+      'sim.svgLabel': 'Procesbeeld met actuele meetwaarden',
+      'sim.trends': 'Trends over de dagen',
+      'sim.trendsHint': 'Klik in een trend om naar die dag te gaan.',
+      'sim.table': 'Toon de trends als tabel',
+      'sim.kpi': 'Actuele waarden',
+
+      'svg.process': 'Proces',
+      'svg.processSub': '(bijv. kolom)',
+      'svg.steam': 'Stoom 10 bar(a)',
+      'svg.condensate': 'Condensaat',
+      'svg.trap': 'Condenspot',
+      'svg.sp': 'SP {sp}',
+      'svg.out': 'OUT {out}',
+      'svg.q': 'Q {q}',
+
+      'pipe.title': 'Doorsnede van één pijp',
+      'pipe.svgLabel': 'Doorsnede van een pijp met de groeiende vervuilingslaag',
+      'pipe.wall': 'Pijpwand {s}',
+      'pipe.deposit': 'Vervuilingslaag δ = {delta}',
+      'pipe.flow': 'Doorstroomd d_eff = {deff}',
+      'pipe.clean': 'Schone binnendiameter d_i = {di}',
+      'pipe.law': 'Cilindrische laag [W3]: R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil) → R_f = {rf}',
+
+      'trend.pt102': 'PT-102 manteldruk',
+      'trend.valve': 'TV-101 klepstand',
+      'trend.ft103': 'FT-103 circulatie',
+      'trend.pdt104': 'PDT-104 drukval E-101',
+      'trend.q': 'Q warmte naar proces',
+      'trend.tt101': 'TT-101 uitlaattemperatuur',
+      'trend.saturated': 'klep 100 %',
+      'trend.header': 'leidingdruk',
+      'trend.setpoint': 'setpoint',
+      'trend.cleaned': 'gereinigd',
+      'trend.tooltip': 'Dag {day}: {value}',
+      'trend.axisDay': 'dag',
+
+      'table.day': 'Dag',
+      'table.caption': 'Trendwaarden per 10 dagen',
+
+      'val.pt102': 'Manteldruk PT-102',
+      'val.ts': 'Condensatietemperatuur T_s',
+      'val.valve': 'Klepstand TV-101',
+      'val.regime': 'Stroming door de klep',
+      'val.steam': 'Stoomverbruik',
+      'val.ft103': 'Circulatie FT-103',
+      'val.pdt104': 'Drukval PDT-104',
+      'val.q': 'Warmte naar proces Q',
+      'val.tt101': 'Uitlaat TT-101',
+      'val.tt105': 'Inlaat TT-105',
+      'val.sp': 'Setpoint TIC-101',
+      'val.rf': 'Vervuilingsweerstand R_f',
+      'val.delta': 'Laagdikte δ',
+      'val.deff': 'Effectieve diameter d_eff',
+      'val.u': 'Warmtedoorgang U_o',
+      'val.hin': 'Filmcoëfficiënt h_binnen',
+      'val.velocity': 'Snelheid in de pijp',
+      'val.pump': 'Opvoerdruk P-101',
+
+      'regime.CRITICAL': 'kritisch (gesmoord)',
+      'regime.SUBCRITICAL': 'subkritisch',
+      'regime.CLOSED': 'klep dicht',
+
+      'unit.bar': '{v} bar(a)',
+      'unit.barDiff': '{v} bar',
+      'unit.degC': '{v} °C',
+      'unit.pct': '{v} %',
+      'unit.m3h': '{v} m³/h',
+      'unit.kW': '{v} kW',
+      'unit.kgh': '{v} kg/h',
+      'unit.mm': '{v} mm',
+      'unit.Wm2K': '{v} W/m²K',
+      'unit.m2KW': '{v} m²K/W',
+      'unit.ms': '{v} m/s',
+    },
+
+    // Uitleg per onderdeel van het procesbeeld.
+    components: {
+      'e101-pijpen': {
+        tag: 'E-101',
+        name: 'E-101 pijpzijde (procesmedium)',
+        what: 'Het procesmedium stroomt in 4 passes door 120 pijpen van 25 × 2 mm. Het neemt de warmte op die door de pijpwand komt. Aan de binnenkant van deze pijpen groeit de vervuilingslaag.',
+        laws: [
+          { kind: 'law', name: 'Warmteweerstanden in serie, cilinderwand [W2]', formula: '1/U_o = d_o/(d_i·h_binnen) + R_f·d_o/d_i + d_o·ln(d_o/d_i)/(2·λ_wand) + R_f,buiten + 1/h_buiten' },
+          { kind: 'law', name: 'Warmteoverdracht [W1]', formula: 'Q = U_o·A_o·ΔT_lm' },
+          { kind: 'correlation', name: 'Filmcoëfficiënt binnenzijde, Dittus-Boelter [W7]', formula: 'Nu = 0,023·Re^0,8·Pr^0,4   (Re > 10 000)' },
+          { kind: 'law', name: 'Vervuilingsgroei, Kern-Seaton [W3]', formula: 'R_f(t) = R_f∞·(1 − e^(−t/τ))' },
+        ],
+        wrong: [
+          'Afzetting groeit aan: R_f stijgt en U_o daalt. Er is een hogere stoomtemperatuur nodig voor dezelfde warmte.',
+          'De laag maakt de pijp nauwer. Bij gelijke flow stijgt de drukval ongeveer met 1/d⁵.',
+          'Een lekkende pijp brengt procesmedium in het condensaat (of stoom in het proces).',
+        ],
+        now: ['rf', 'delta', 'deff', 'hin', 'u', 'velocity'],
+      },
+      'e101-mantel': {
+        tag: 'E-101',
+        name: 'E-101 mantelzijde (stoom)',
+        what: 'Stoom condenseert op de buitenkant van de pijpen en geeft daarbij zijn verdampingswarmte af. De temperatuur waarbij dat gebeurt, ligt vast door de druk in de mantel.',
+        laws: [
+          { kind: 'law', name: 'Energiebalans condensatie [W4]', formula: 'Q = ṁ_stoom·r(T_s)' },
+          { kind: 'law', name: 'Verzadigingslijn (Clausius-Clapeyron, IAPWS-IF97) [W5]', formula: 'T_s = T_sat(p_mantel)' },
+          { kind: 'law', name: 'Verdampingswarmte [W6]', formula: 'r = h_g − h_f   (stoomtabel)' },
+        ],
+        wrong: [
+          'Lucht en andere niet-condenseerbare gassen hopen zich op en verslechteren de condensatie. Ontluchten helpt.',
+          'Als het condensaat niet weg kan, loopt de mantel vol en wordt het werkzame oppervlak kleiner.',
+        ],
+        now: ['pt102', 'ts', 'steam', 'q'],
+      },
+      p101: {
+        tag: 'P-101',
+        name: 'P-101 circulatiepomp',
+        what: 'Deze centrifugaalpomp houdt het procesmedium in beweging door de gesloten kring: proces → P-101 → E-101 → proces.',
+        laws: [
+          { kind: 'law', name: 'Werkpunt: pompkromme = systeemkromme [W9]', formula: 'ρ·g·H₀·(1 − (V̇/V̇_max)²) = k_leiding·V̇² + ΔP_E-101(V̇)' },
+          { kind: 'law', name: 'Drukval door wrijving, Darcy-Weisbach [W8]', formula: 'ΔP = n_pass·(f·L/d_eff + K)·ρ·v²/2' },
+        ],
+        wrong: [
+          'Vervuiling in E-101 maakt de systeemkromme steiler. Het snijpunt schuift naar minder flow.',
+          'Een versleten waaier verlaagt de pompkromme. Ook dan zakt de flow.',
+          'Bij te lage zuigdruk treedt cavitatie op: geluid, trillingen en schade aan de waaier.',
+        ],
+        now: ['ft103', 'pump', 'pdt104'],
+      },
+      tv101: {
+        tag: 'TV-101',
+        name: 'TV-101 stoomregelklep',
+        what: 'De regelklep laat stoom uit de 10 bar(a)-leiding naar de mantel. TIC-101 bepaalt de klepstand.',
+        laws: [
+          { kind: 'law', name: 'Klepvergelijking samendrukbaar medium (IEC 60534) [W10]', formula: 'ṁ = Kv·Y·√(ρ_ref·x·p_leiding·ρ₁/Δp_ref)/3600   met x = (p_leiding − p_mantel)/p_leiding' },
+          { kind: 'law', name: 'Gesmoorde (kritische) stroming [W10]', formula: 'p_mantel < 0,55·p_leiding  →  ṁ hangt alleen af van de klepstand' },
+        ],
+        wrong: [
+          'Tijdens gesmoorde stroming verandert de klepstand nauwelijks terwijl de vervuiling groeit. De klepstand is dus een laat signaal; PT-102 is het vroege signaal.',
+          'Op 100 % is er geen regelreserve meer. Elke extra vervuiling laat TT-101 onder setpoint zakken.',
+          'Een klep die vastzit of lekt, regelt niet meer zoals de regelaar verwacht.',
+        ],
+        now: ['valve', 'regime', 'steam', 'pt102'],
+      },
+      condenspot: {
+        tag: '',
+        name: 'Condenspot',
+        what: 'De condenspot laat condensaat door en houdt stoom tegen, zodat de stoom in de mantel kan condenseren.',
+        laws: [
+          { kind: 'law', name: 'Massabalans mantel [W4]', formula: 'ṁ_condensaat = ṁ_stoom = Q/r' },
+          { kind: 'assumption', name: 'In dit model', formula: 'Ideale condenspot: al het condensaat gaat direct weg' },
+        ],
+        wrong: [
+          'Bij lage manteldruk (net na reinigen, of als de klep bijna dicht is) is er te weinig drukverschil om het condensaat af te voeren. De mantel loopt dan vol.',
+          'Een defecte condenspot blaast stoom door: dat is energieverlies.',
+        ],
+        now: ['steam', 'pt102'],
+      },
+      tt105: {
+        tag: 'TT-105',
+        name: 'TT-105 inlaattemperatuur',
+        what: 'Meet de temperatuur van het procesmedium vóór E-101.',
+        laws: [
+          { kind: 'law', name: 'Energiebalans proceszijde [W1]', formula: 'Q = ṁ·c_p·(T_uit − T_in)' },
+        ],
+        wrong: [
+          'Een hogere inlaattemperatuur verlaagt de warmtevraag. Een lagere verhoogt hem.',
+          'Een afwijkende meting misleidt je bij het beoordelen van de warmtebalans.',
+        ],
+        now: ['tt105', 'tt101', 'q'],
+      },
+      tt101: {
+        tag: 'TT-101',
+        name: 'TT-101 uitlaattemperatuur',
+        what: 'Meet de temperatuur van het procesmedium na E-101. Dit is de gemeten waarde voor regelaar TIC-101.',
+        laws: [
+          { kind: 'law', name: 'Uitlaattemperatuur bij condenserende stoom [W1]', formula: 'T_uit = T_s − (T_s − T_in)·e^(−U_o·A_o/(ṁ·c_p))' },
+        ],
+        wrong: [
+          'Staat TV-101 op 100 %, dan zakt TT-101 onder setpoint.',
+          'TT-101 op setpoint zegt niets over de warmte: bij minder circulatie gaat er minder warmte naar het proces.',
+        ],
+        now: ['tt101', 'sp', 'q', 'ft103'],
+      },
+      tic101: {
+        tag: 'TIC-101',
+        name: 'TIC-101 temperatuurregelaar',
+        what: 'Vergelijkt TT-101 met het setpoint en stuurt de stoomklep TV-101.',
+        laws: [
+          { kind: 'law', name: 'Benodigde stoomtemperatuur [W12]', formula: 'T_s,nodig = (SP − T_in·e^(−NTU))/(1 − e^(−NTU)),   NTU = U_o·A_o/(ṁ·c_p)' },
+          { kind: 'assumption', name: 'In dit model', formula: 'Ideale regelaar, klepstand begrensd op 0–100 %' },
+        ],
+        wrong: [
+          'Op 100 % is de regelaar verzadigd: hij vraagt meer dan de klep kan geven.',
+          'Een echte PI-regelaar kan dan oplopen (windup) en reageert traag als de vraag weer daalt.',
+        ],
+        now: ['sp', 'tt101', 'valve'],
+      },
+      pt102: {
+        tag: 'PT-102',
+        name: 'PT-102 manteldruk',
+        what: 'Meet de stoomdruk in de mantel. Die druk bepaalt de condensatietemperatuur.',
+        laws: [
+          { kind: 'law', name: 'Verzadigingslijn [W5]', formula: 'T_s = T_sat(p_mantel)' },
+          { kind: 'law', name: 'Evenwicht klep en condensatie [W4]', formula: 'ṁ_klep(stand, p_leiding, p_mantel) = Q/r' },
+        ],
+        wrong: [
+          'Een stijgende manteldruk bij een gelijkblijvend setpoint is het vroege signaal van vervuiling. De klepstand verandert in die fase nauwelijks.',
+          'Een manteldruk onder 1 bar(a) kan problemen geven met de condensafvoer.',
+        ],
+        now: ['pt102', 'ts', 'valve', 'regime'],
+      },
+      ft103: {
+        tag: 'FT-103',
+        name: 'FT-103 circulatieflow',
+        what: 'Meet de volumestroom door de circulatiekring en E-101.',
+        laws: [
+          { kind: 'law', name: 'Werkpunt pomp [W9]', formula: 'ΔP_pomp(V̇) = ΔP_systeem(V̇)' },
+          { kind: 'law', name: 'Warmtevraag [W1]', formula: 'Q = ṁ·c_p·(SP − T_in)' },
+        ],
+        wrong: [
+          'Vervuiling verlaagt de circulatie. Bij gelijk setpoint gaat er dan minder warmte naar het proces.',
+          'In een nauwere pijp stroomt het medium sneller, ook als de flow daalt. Daardoor wordt h_binnen niet slechter.',
+        ],
+        now: ['ft103', 'velocity', 'q'],
+      },
+      pdt104: {
+        tag: 'PDT-104',
+        name: 'PDT-104 drukval over E-101',
+        what: 'Meet het drukverschil tussen inlaat en uitlaat van de pijpzijde.',
+        laws: [
+          { kind: 'law', name: 'Darcy-Weisbach [W8]', formula: 'ΔP = n_pass·(f·L/d_eff + K)·ρ·v²/2   →   bij gelijke flow ∝ 1/d_eff⁵' },
+        ],
+        wrong: [
+          'De drukval stijgt mee met de laagdikte: een goed signaal dat reinigen nodig is.',
+          'Omdat de flow tegelijk zakt, stijgt de drukval minder dan je bij gelijke flow zou verwachten.',
+        ],
+        now: ['pdt104', 'ft103', 'delta'],
+      },
+    },
+  };
+
+  const languages = { nl };
+
+  function get(code) {
+    return languages[code] || languages.nl;
+  }
+
+  /** Tekst bij sleutel, met {plaatshouders}. Ontbrekende sleutel → zichtbaar als [sleutel]. */
+  function t(lang, key, vars) {
+    const raw = lang.text[key];
+    if (raw === undefined) return `[${key}]`;
+    if (!vars) return raw;
+    return raw.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  }
+
+  return { languages, get, t };
+});
+</script>
+<script>
+/* src/ui/app.js */
+/*
+ * Leermodule warmtewisselaar E-101 — gebruikersinterface.
+ * Alle zichtbare tekst komt uit de taaltabel (src/i18n.js) via t().
+ * Rekenwerk: uitsluitend via HXModel (src/model.js) met HXConfig (src/config.js).
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+(function () {
+  'use strict';
+
+  const M = window.HXModel;
+  const CFG = window.HXConfig;
+  const I18N = window.HXI18n;
+  const L = I18N.get('nl');
+  const t = (key, vars) => I18N.t(L, key, vars);
+
+  const DAY = M.constants.DAY_SECONDS;
+  const MAX_DAY = CFG.demo.horizonDays;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const state = {
+    day: 0,
+    cleanings: [],
+    tab: 'schema',
+    selected: 'e101-pijpen',
+    series: [],
+    timer: null,
+  };
+
+  // ------------------------------------------------------------------
+  // Opmaak van getallen (taalafhankelijk via de locale uit de taaltabel)
+  // ------------------------------------------------------------------
+  const formatters = {};
+  function num(v, d) {
+    if (!formatters[d]) {
+      formatters[d] = new Intl.NumberFormat(L.meta.locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    return formatters[d].format(v);
+  }
+
+  // grootheid → [eenheidsleutel, decimalen]
+  const FORMATS = {
+    pt102: ['bar', 2], ts: ['degC', 1], valve: ['pct', 1], steam: ['kgh', 0], ft103: ['m3h', 1],
+    pdt104: ['barDiff', 2], q: ['kW', 0], tt101: ['degC', 1], tt105: ['degC', 1], sp: ['degC', 1],
+    delta: ['mm', 2], deff: ['mm', 1], u: ['Wm2K', 0], hin: ['Wm2K', 0], velocity: ['ms', 2], pump: ['barDiff', 2],
+  };
+
+  function fmt(key, p) {
+    if (key === 'regime') return t('regime.' + p.regime);
+    if (key === 'rf') return t('unit.m2KW', { v: num(p.rf * 1000, 2) + '·10⁻³' });
+    const f = FORMATS[key];
+    return t('unit.' + f[0], { v: num(p[key], f[1]) });
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (sel) => document.querySelector(sel);
+
+  // ------------------------------------------------------------------
+  // Rekenen: hele tijdas in één keer (dag 0..MAX), rekening houdend met reinigingen
+  // ------------------------------------------------------------------
+  function daysSinceCleaning(day) {
+    let last = 0;
+    for (const c of state.cleanings) if (c <= day && c > last) last = c;
+    return day - last;
+  }
+
+  function computeSeries() {
+    const out = [];
+    for (let day = 0; day <= MAX_DAY; day++) {
+      const tsc = daysSinceCleaning(day);
+      const s = M.solveSteadyState(CFG, { time: tsc * DAY });
+      out.push({
+        day, tsc,
+        control: s.control, regime: s.valveRegime,
+        pt102: M.units.paToBar(s.shellPressure),
+        ts: M.units.kToC(s.steamTemperature),
+        valve: s.valveOpening * 100,
+        steam: M.units.kgsToKgh(s.steamFlow),
+        ft103: M.units.m3sToM3h(s.flow),
+        pdt104: M.units.paToBar(s.exchangerPressureDrop),
+        q: M.units.wToKw(s.heatDuty),
+        tt101: M.units.kToC(s.outletTemperature),
+        tt105: M.units.kToC(s.inletTemperature),
+        sp: M.units.kToC(s.setpoint),
+        rf: s.foulingResistance,
+        delta: s.depositThickness * 1000,
+        deff: s.effectiveDiameter * 1000,
+        u: s.U, hin: s.hInside, velocity: s.velocity,
+        pump: M.units.paToBar(s.pumpPressure),
+      });
+    }
+    state.series = out;
+  }
+
+  const cur = () => state.series[state.day];
+  const isSaturated = (p) => p.control === 'VALVE_SATURATED';
+  const isBelowSp = (p) => p.tt101 < p.sp - 0.05;
+
+  // ------------------------------------------------------------------
+  // Procesbeeld (gedeeld door Schema en Simulator)
+  // ------------------------------------------------------------------
+  function comp(mode, id, inner) {
+    if (mode !== 'schema') return `<g>${inner}</g>`;
+    const c = L.components[id];
+    return `<g class="comp" data-comp="${id}" role="button" tabindex="0" aria-label="${esc(c.name)}">${inner}</g>`;
+  }
+
+  function instrument(mode, id, x, y, letters, number, stem, box) {
+    const parts = [];
+    if (stem) parts.push(`<line class="stam" x1="${stem[0]}" y1="${stem[1]}" x2="${stem[2]}" y2="${stem[3]}"/>`);
+    parts.push(`<rect class="raak" x="${x - 24}" y="${y - 24}" width="48" height="48" rx="6"/>`);
+    if (box) parts.push(`<rect class="vak omtrek" x="${x - 22}" y="${y - 22}" width="44" height="44"/>`);
+    parts.push(`<circle class="omtrek" cx="${x}" cy="${y}" r="20"/>`);
+    parts.push(`<text x="${x}" y="${y - 2}">${letters}</text><text x="${x}" y="${y + 11}">${number}</text>`);
+    return comp(mode, id, `<g class="instr">${parts.join('')}</g>`);
+  }
+
+  function tag(id, x, y, w) {
+    return `<g class="tag" data-tag="${id}"><rect x="${x}" y="${y}" width="${w}" height="20" rx="3"/>` +
+      `<text x="${x + w / 2}" y="${y + 14.5}"></text></g>`;
+  }
+
+  function processSvg(mode) {
+    const pv = `${mode}-pv`, st = `${mode}-st`;
+    const tubes = [];
+    for (let y = 180; y <= 260; y += 13.3) tubes.push(`M344 ${y.toFixed(1)} H634`);
+    const label = mode === 'schema' ? t('schema.svgLabel') : t('sim.svgLabel');
+
+    return `
+<svg class="proces" viewBox="0 -30 820 470" xmlns="${SVGNS}" role="group" aria-label="${esc(label)}">
+  <defs>
+    <marker id="${pv}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="pijl--proces" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="${st}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="pijl--stoom" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+
+  <!-- leidingen -->
+  <path class="lijn lijn--proces" d="M320 150 V90 H114" marker-end="url(#${pv})"/>
+  <path class="lijn lijn--proces" d="M70 340 V390 H134" marker-end="url(#${pv})"/>
+  <path class="lijn lijn--proces" d="M184 390 H320 V294" marker-end="url(#${pv})"/>
+  <path class="lijn lijn--stoom" d="M810 60 H624"/>
+  <path class="lijn lijn--stoom" d="M576 60 H520 V156" marker-end="url(#${st})"/>
+  <path class="lijn lijn--condensaat" d="M600 280 V339"/>
+  <path class="lijn lijn--condensaat" d="M613 352 H806" marker-end="url(#${pv})"/>
+  <path class="lijn lijn--signaal" d="M250 46 L398 40"/>
+  <path class="lijn lijn--signaal" d="M442 40 L586 31"/>
+  <path class="lijn lijn--impuls" d="M269 210 L320 120"/>
+  <path class="lijn lijn--impuls" d="M269 230 L320 312"/>
+  <path class="pijpje" d="M226 382 V398 M234 382 V398"/>
+
+  <!-- proces (kolom) -->
+  <rect class="vat" x="30" y="70" width="80" height="270" rx="36"/>
+  <text x="70" y="200" text-anchor="middle">${esc(t('svg.process'))}</text>
+  <text class="label-zacht" x="70" y="218" text-anchor="middle">${esc(t('svg.processSub'))}</text>
+
+  <text class="label-zacht" x="806" y="46" text-anchor="end">${esc(t('svg.steam'))}</text>
+  <text class="label-zacht" x="806" y="374" text-anchor="end">${esc(t('svg.condensate'))}</text>
+
+  <!-- E-101 -->
+  ${comp(mode, 'e101-mantel', `<path class="mantel omtrek" d="M344 160 H620 A60 60 0 0 1 620 280 H344 Z"/>`)}
+  ${comp(mode, 'e101-pijpen', `
+    <rect class="raak" x="344" y="174" width="304" height="92"/>
+    <rect class="kop-e omtrek" x="296" y="150" width="48" height="140" rx="6"/>
+    <path class="pijpje" d="M296 197 H344 M296 243 H344"/>
+    <path class="pijpje" d="${tubes.join(' ')}"/>
+    <rect class="kop-e" x="634" y="172" width="12" height="96" rx="3"/>`)}
+  <text x="430" y="302" text-anchor="middle" font-weight="700">E-101</text>
+
+  <!-- P-101 -->
+  ${comp(mode, 'p101', `
+    <rect class="raak" x="132" y="362" width="56" height="56" rx="8"/>
+    <circle class="pomp omtrek" cx="160" cy="390" r="24"/>
+    <path class="pijpje" d="M148 374 L180 390 L148 406 Z"/>`)}
+  <text x="160" y="434" text-anchor="middle" font-weight="700">P-101</text>
+
+  <!-- TV-101 -->
+  ${comp(mode, 'tv101', `
+    <rect class="raak" x="568" y="16" width="64" height="62" rx="6"/>
+    <path class="klep omtrek" d="M576 48 L600 60 L576 72 Z M624 48 L600 60 L624 72 Z"/>
+    <path class="pijpje" d="M600 60 V36"/>
+    <path class="klep omtrek" d="M586 36 A14 14 0 0 1 614 36 Z"/>`)}
+  <text x="600" y="92" text-anchor="middle" font-weight="700">TV-101</text>
+
+  <!-- condenspot -->
+  ${comp(mode, 'condenspot', `
+    <rect class="raak" x="580" y="334" width="40" height="36" rx="6"/>
+    <circle class="pot omtrek" cx="600" cy="352" r="13"/>
+    <text x="600" y="356.5" text-anchor="middle" font-size="12" font-weight="700">T</text>`)}
+  <text class="label-zacht" x="600" y="386" text-anchor="middle">${esc(t('svg.trap'))}</text>
+
+  <!-- instrumenten -->
+  ${instrument(mode, 'tt101', 230, 46, 'TT', '101', [230, 66, 230, 90])}
+  ${instrument(mode, 'tic101', 420, 40, 'TIC', '101', null, true)}
+  ${instrument(mode, 'pt102', 440, 118, 'PT', '102', [440, 138, 440, 160])}
+  ${instrument(mode, 'ft103', 230, 350, 'FT', '103', [230, 370, 230, 390])}
+  ${instrument(mode, 'tt105', 372, 355, 'TT', '105', [352, 355, 320, 355])}
+  ${instrument(mode, 'pdt104', 250, 220, 'PDT', '104', null)}
+
+  ${mode === 'dcs' ? [
+    tag('tt101', 130, 36, 76), tag('tic101', 330, -26, 190), tag('pt102', 334, 108, 82),
+    tag('tv101', 556, 100, 88), tag('ft103', 126, 340, 82), tag('tt105', 396, 345, 78),
+    tag('pdt104', 162, 210, 66), tag('q', 386, 312, 90), tag('trap', 636, 362, 84),
+  ].join('') : ''}
+</svg>`;
+  }
+
+  function updateDcsTags(p) {
+    const set = (id, text, alarm) => {
+      const g = document.querySelector(`#dcs-svg [data-tag="${id}"]`);
+      if (!g) return;
+      g.querySelector('text').textContent = text;
+      g.classList.toggle('is-alarm', !!alarm);
+    };
+    set('tt101', fmt('tt101', p), isBelowSp(p));
+    set('tic101', `${t('svg.sp', { sp: fmt('sp', p) })} · ${t('svg.out', { out: fmt('valve', p) })}`, isSaturated(p));
+    set('pt102', fmt('pt102', p));
+    set('tv101', fmt('valve', p), isSaturated(p));
+    set('ft103', fmt('ft103', p));
+    set('tt105', fmt('tt105', p));
+    set('pdt104', fmt('pdt104', p));
+    set('q', t('svg.q', { q: fmt('q', p) }));
+    set('trap', fmt('steam', p));
+  }
+
+  // ------------------------------------------------------------------
+  // Schema: selectie en uitleg
+  // ------------------------------------------------------------------
+  function select(id) {
+    if (!L.components[id]) return;
+    state.selected = id;
+    document.querySelectorAll('#schema-svg .comp').forEach((g) => {
+      g.classList.toggle('is-gekozen', g.dataset.comp === id);
+      g.setAttribute('aria-pressed', g.dataset.comp === id ? 'true' : 'false');
+    });
+    document.querySelectorAll('#chips .chip').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.comp === id ? 'true' : 'false');
+    });
+    renderInfo();
+  }
+
+  function renderInfo() {
+    const c = L.components[state.selected];
+    const p = cur();
+    const laws = c.laws.map((l) => `
+      <div class="wetkaart wetkaart--${l.kind}">
+        <span class="wetkaart__soort">${esc(t('kind.' + l.kind))}</span>
+        <span class="wetkaart__naam">${esc(l.name)}</span>
+        <code class="formule">${esc(l.formula)}</code>
+      </div>`).join('');
+    const wrong = c.wrong.map((w) => `<li>${esc(w)}</li>`).join('');
+    const now = c.now.map((k) => `<dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd>`).join('');
+    $('#info').innerHTML = `
+      <h2>${esc(c.name)}</h2>
+      <h3>${esc(t('info.what'))}</h3><p>${esc(c.what)}</p>
+      <h3>${esc(t('info.law'))}</h3>${laws}
+      <h3>${esc(t('info.wrong'))}</h3><ul>${wrong}</ul>
+      <h3>${esc(t('info.now', { day: state.day }))}</h3><dl class="nu">${now}</dl>`;
+  }
+
+  // ------------------------------------------------------------------
+  // Pijpdoorsnede
+  // ------------------------------------------------------------------
+  function renderPipe(p) {
+    const ex = CFG.exchanger;
+    const dO = ex.outerDiameter * 1000;
+    const s = ex.wallThickness * 1000;
+    const dI = dO - 2 * s;
+    const k = 100 / (dO / 2);          // px per mm
+    const rO = 100, rI = (dI / 2) * k, rE = (p.deff / 2) * k;
+    $('#pijp').innerHTML = `
+      <div class="pijp">
+        <svg viewBox="0 0 220 220" xmlns="${SVGNS}" role="img" aria-label="${esc(t('pipe.svgLabel'))}">
+          <circle class="wand" cx="110" cy="110" r="${rO}"/>
+          <circle class="laag" cx="110" cy="110" r="${rI.toFixed(2)}"/>
+          <circle cx="110" cy="110" r="${rE.toFixed(2)}" style="fill: var(--vlak)"/>
+          <circle class="stroom" cx="110" cy="110" r="${rE.toFixed(2)}"/>
+          <circle class="schoon" cx="110" cy="110" r="${rI.toFixed(2)}"/>
+        </svg>
+        <div>
+          <ul class="legenda">
+            <li><span class="staal staal--wand"></span>${esc(t('pipe.wall', { s: t('unit.mm', { v: num(s, 1) }) }))}</li>
+            <li><span class="staal staal--laag"></span>${esc(t('pipe.deposit', { delta: fmt('delta', p) }))}</li>
+            <li><span class="staal staal--stroom"></span>${esc(t('pipe.flow', { deff: fmt('deff', p) }))}</li>
+            <li><span class="staal staal--schoon"></span>${esc(t('pipe.clean', { di: t('unit.mm', { v: num(dI, 1) }) }))}</li>
+          </ul>
+          <p class="pijp__wet">${esc(t('pipe.law', { rf: fmt('rf', p) }))}</p>
+        </div>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------------
+  // Trends (kleine veelvouden, één reeks per paneel, gedeelde dag-as)
+  // ------------------------------------------------------------------
+  const TW = 320, TH = 150, X0 = 38, X1 = 312, Y0 = 10, Y1 = 126;
+  const X = (d) => X0 + (d / MAX_DAY) * (X1 - X0);
+
+  function niceTicks(lo, hi, n) {
+    const span = hi - lo || 1;
+    const raw = span / n;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+    const start = Math.floor(lo / step + 1e-9) * step;
+    const ticks = [];
+    for (let v = start; v <= hi + step * 0.999; v += step) ticks.push(+v.toFixed(10));
+    const frac = String(+step.toFixed(10)).split('.')[1];
+    return { ticks, step, dec: frac ? frac.length : 0 };
+  }
+
+  const TRENDS = [
+    { key: 'pt102', title: 'trend.pt102', range: () => [0, 10], refs: () => [{ v: CFG.steamSide.headerPressure / 1e5, label: 'trend.header' }] },
+    { key: 'valve', title: 'trend.valve', range: () => [0, 100], bandLabel: true },
+    { key: 'ft103', title: 'trend.ft103', range: (v) => [0, Math.max(...v) * 1.08] },
+    { key: 'pdt104', title: 'trend.pdt104', range: (v) => [0, Math.max(...v) * 1.12] },
+    { key: 'q', title: 'trend.q', range: (v) => [0, Math.max(...v) * 1.08] },
+    {
+      key: 'tt101', title: 'trend.tt101', bandLabel: true,
+      range: (v) => { const sp = state.series[0].sp; return [Math.min(sp - 3, Math.min(...v) - 0.5), sp + 1]; },
+      refs: () => [{ v: state.series[0].sp, label: 'trend.setpoint' }],
+    },
+  ];
+
+  function saturatedRanges() {
+    const out = [];
+    let start = null;
+    state.series.forEach((p, i) => {
+      if (isSaturated(p) && start === null) start = i;
+      if (!isSaturated(p) && start !== null) { out.push([start, i - 1]); start = null; }
+    });
+    if (start !== null) out.push([start, state.series.length - 1]);
+    return out;
+  }
+
+  function trendSvg(def, scale) {
+    const { lo, hi, ticks } = scale;
+    const Y = (v) => Y1 - ((v - lo) / (hi - lo)) * (Y1 - Y0);
+    const parts = [];
+    for (const [a, b] of saturatedRanges()) {
+      const xa = X(Math.max(0, a - 0.5)), xb = X(Math.min(MAX_DAY, b + 0.5));
+      parts.push(`<rect class="band" x="${xa.toFixed(1)}" y="${Y0}" width="${(xb - xa).toFixed(1)}" height="${Y1 - Y0}"/>`);
+      if (def.bandLabel) parts.push(`<text class="band-tekst" x="${(xa + 3).toFixed(1)}" y="${Y1 - 5}">${esc(t('trend.saturated'))}</text>`);
+    }
+    for (const v of ticks) {
+      const y = Y(v).toFixed(1);
+      parts.push(`<line class="raster" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/>`);
+      parts.push(`<text x="${X0 - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${num(v, scale.dec)}</text>`);
+    }
+    for (let d = 0; d <= MAX_DAY; d += 30) {
+      parts.push(`<text x="${X(d).toFixed(1)}" y="${Y1 + 14}" text-anchor="middle">${d}</text>`);
+    }
+    parts.push(`<text x="${X1}" y="${TH - 1}" text-anchor="end">${esc(t('trend.axisDay'))}</text>`);
+    for (const r of (def.refs ? def.refs() : [])) {
+      const y = Y(r.v).toFixed(1);
+      parts.push(`<line class="ref" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/>`);
+      const ly = +y < Y0 + 12 ? +y + 11 : +y - 3;
+      parts.push(`<text x="${X0 + 4}" y="${ly.toFixed(1)}">${esc(t(r.label))}</text>`);
+    }
+    for (const c of state.cleanings) {
+      const x = X(c).toFixed(1);
+      parts.push(`<line class="gereinigd" x1="${x}" x2="${x}" y1="${Y0}" y2="${Y1}"><title>${esc(t('trend.cleaned'))}</title></line>`);
+    }
+    const d = state.series.map((p, i) => `${i ? 'L' : 'M'}${X(p.day).toFixed(1)} ${Y(p[def.key]).toFixed(1)}`).join(' ');
+    parts.push(`<path class="reeks" d="${d}"/>`);
+    parts.push(`<line class="as" x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}"/>`);
+    const p = cur();
+    const cx = X(state.day).toFixed(1);
+    parts.push(`<line class="cursor" x1="${cx}" x2="${cx}" y1="${Y0}" y2="${Y1}"/>`);
+    parts.push(`<circle class="punt" cx="${cx}" cy="${Y(p[def.key]).toFixed(1)}" r="4"/>`);
+    parts.push(`<line class="zweef" x1="0" x2="0" y1="${Y0}" y2="${Y1}" visibility="hidden"/>`);
+    parts.push(`<rect x="${X0}" y="0" width="${X1 - X0}" height="${TH}" fill="transparent"/>`);
+    return `<svg viewBox="0 0 ${TW} ${TH}" xmlns="${SVGNS}" role="img" aria-label="${esc(t(def.title))}">${parts.join('')}</svg>`;
+  }
+
+  function trendScale(def) {
+    const vals = state.series.map((p) => p[def.key]);
+    const [a, b] = def.range(vals);
+    const { ticks, dec } = niceTicks(a, b, 5);
+    return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks, dec };
+  }
+
+  function buildTrendCards() {
+    const host = $('#trends');
+    host.innerHTML = TRENDS.map((def) => `
+      <figure class="trend" data-trend="${def.key}" style="margin:0">
+        <figcaption class="trend__kop"><span class="trend__titel">${esc(t(def.title))}</span><span class="trend__waarde"></span></figcaption>
+        <div class="trend__plot"></div>
+        <div class="tip" hidden></div>
+      </figure>`).join('');
+    host.querySelectorAll('.trend').forEach((card) => {
+      const def = TRENDS.find((d) => d.key === card.dataset.trend);
+      const dayAt = (ev) => {
+        const svg = card.querySelector('svg');
+        const r = svg.getBoundingClientRect();
+        const vx = ((ev.clientX - r.left) / r.width) * TW;
+        return Math.max(0, Math.min(MAX_DAY, Math.round(((vx - X0) / (X1 - X0)) * MAX_DAY)));
+      };
+      card.addEventListener('pointermove', (ev) => {
+        const svg = card.querySelector('svg');
+        if (!svg) return;
+        const day = dayAt(ev);
+        const p = state.series[day];
+        const scale = card._scale;
+        const Y = (v) => Y1 - ((v - scale.lo) / (scale.hi - scale.lo)) * (Y1 - Y0);
+        const line = svg.querySelector('.zweef');
+        line.setAttribute('x1', X(day)); line.setAttribute('x2', X(day)); line.setAttribute('visibility', 'visible');
+        const tip = card.querySelector('.tip');
+        tip.textContent = t('trend.tooltip', { day, value: fmt(def.key, p) });
+        const r = svg.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        const left = r.left - cr.left + (X(day) / TW) * r.width;
+        tip.style.left = `${Math.max(60, Math.min(cr.width - 60, left))}px`;
+        tip.style.top = `${r.top - cr.top + (Y(p[def.key]) / TH) * r.height - 8}px`;
+        tip.hidden = false;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.querySelector('.tip').hidden = true;
+        const line = card.querySelector('.zweef');
+        if (line) line.setAttribute('visibility', 'hidden');
+      });
+      card.addEventListener('click', (ev) => { if (card.querySelector('svg')) setDay(dayAt(ev)); });
+    });
+  }
+
+  function renderTrends() {
+    const p = cur();
+    document.querySelectorAll('#trends .trend').forEach((card) => {
+      const def = TRENDS.find((d) => d.key === card.dataset.trend);
+      if (!card._scale || card._seriesVersion !== state.seriesVersion) {
+        card._scale = trendScale(def);
+        card._seriesVersion = state.seriesVersion;
+      }
+      card.querySelector('.trend__plot').innerHTML = trendSvg(def, card._scale);
+      card.querySelector('.trend__waarde').textContent = fmt(def.key, p);
+      const alarm = (def.key === 'valve' && isSaturated(p)) || (def.key === 'tt101' && isBelowSp(p));
+      card.classList.toggle('is-alarm', alarm);
+    });
+  }
+
+  function renderTable() {
+    const keys = TRENDS.map((d) => d.key);
+    const head = `<tr><th>${esc(t('table.day'))}</th>${TRENDS.map((d) => `<th>${esc(t(d.title))}</th>`).join('')}</tr>`;
+    const rows = [];
+    for (let day = 0; day <= MAX_DAY; day += 10) {
+      const p = state.series[day];
+      rows.push(`<tr class="${isSaturated(p) ? 'is-alarm' : ''}"><td>${day}</td>${keys.map((k) => `<td>${esc(fmt(k, p))}</td>`).join('')}</tr>`);
+    }
+    $('#tabel').innerHTML = `<table><caption>${esc(t('table.caption'))}</caption><thead>${head}</thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  // ------------------------------------------------------------------
+  // Status, KPI-tegels, bediening
+  // ------------------------------------------------------------------
+  function renderStatus(p) {
+    const alarm = isSaturated(p);
+    $('#status').classList.toggle('status--alarm', alarm);
+    $('#status-label').textContent = t(alarm ? 'status.label.alarm' : 'status.label.ok');
+    $('#status-tekst').textContent = alarm
+      ? t('status.saturated', { tt: fmt('tt101', p), sp: fmt('sp', p) })
+      : t('status.ok', { sp: fmt('sp', p), open: fmt('valve', p) });
+    $('#status-regime').textContent = p.regime === 'CRITICAL' ? t('status.critical')
+      : p.regime === 'SUBCRITICAL' ? t('status.subcritical') : '';
+    $('#dag-uit').textContent = String(state.day);
+    $('#sinds').textContent = t('ctrl.sinceCleaning', { days: p.tsc });
+  }
+
+  function renderKpi(p) {
+    const items = [
+      ['pt102', false], ['valve', isSaturated(p)], ['ft103', false],
+      ['pdt104', false], ['q', false], ['tt101', isBelowSp(p)],
+    ];
+    $('#kpi').innerHTML = items.map(([k, alarm]) =>
+      `<div class="kpi__tegel${alarm ? ' is-alarm' : ''}"><span class="kpi__naam">${esc(t('val.' + k))}</span><span class="kpi__waarde">${esc(fmt(k, p))}</span></div>`).join('');
+  }
+
+  function render() {
+    const p = cur();
+    renderStatus(p);
+    if (state.tab === 'schema') renderInfo();
+    else {
+      renderKpi(p);
+      updateDcsTags(p);
+      renderPipe(p);
+      renderTrends();
+    }
+  }
+
+  function setDay(day) {
+    state.day = Math.max(0, Math.min(MAX_DAY, Math.round(day)));
+    $('#dag').value = String(state.day);
+    render();
+  }
+
+  function recompute() {
+    computeSeries();
+    state.seriesVersion = (state.seriesVersion || 0) + 1;
+    renderTable();
+  }
+
+  function clean() {
+    if (!state.cleanings.includes(state.day) && state.day > 0) state.cleanings.push(state.day);
+    state.cleanings.sort((a, b) => a - b);
+    recompute();
+    render();
+  }
+
+  function reset() {
+    stop();
+    state.cleanings = [];
+    recompute();
+    setDay(0);
+  }
+
+  function stop() {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = null;
+    $('#afspelen').textContent = t('ctrl.play');
+  }
+
+  function togglePlay() {
+    if (state.timer) { stop(); return; }
+    if (state.day >= MAX_DAY) setDay(0);
+    $('#afspelen').textContent = t('ctrl.pause');
+    state.timer = setInterval(() => {
+      if (state.day >= MAX_DAY) { stop(); return; }
+      setDay(state.day + 1);
+    }, 70);
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    $('#paneel-schema').hidden = tab !== 'schema';
+    $('#paneel-simulator').hidden = tab !== 'simulator';
+    render();
+  }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const current = root.dataset.thema
+      || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'donker' : 'licht');
+    root.dataset.thema = current === 'donker' ? 'licht' : 'donker';
+  }
+
+  // ------------------------------------------------------------------
+  // Opstarten
+  // ------------------------------------------------------------------
+  function applyStaticText() {
+    document.documentElement.lang = L.meta.htmlLang;
+    document.title = t('app.title');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.setAttribute('title', t(el.dataset.i18nTitle)); });
+  }
+
+  function init() {
+    applyStaticText();
+    $('#dag').max = String(MAX_DAY);
+    $('#schema-svg').innerHTML = processSvg('schema');
+    $('#dcs-svg').innerHTML = processSvg('dcs');
+    $('#chips').innerHTML = Object.keys(L.components).map((id) =>
+      `<button type="button" class="chip" data-comp="${id}" aria-pressed="false">${esc(L.components[id].name)}</button>`).join('');
+    $('#chips').addEventListener('click', (ev) => {
+      const b = ev.target.closest('.chip');
+      if (!b) return;
+      select(b.dataset.comp);
+      $('#info').scrollIntoView({ block: 'start' });
+    });
+    buildTrendCards();
+    recompute();
+
+    $('#schema-svg').addEventListener('click', (ev) => {
+      const g = ev.target.closest('.comp');
+      if (g) select(g.dataset.comp);
+    });
+    $('#schema-svg').addEventListener('keydown', (ev) => {
+      const g = ev.target.closest('.comp');
+      if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); select(g.dataset.comp); }
+    });
+    $('#dag').addEventListener('input', (ev) => { stop(); setDay(+ev.target.value); });
+    $('#reinigen').addEventListener('click', clean);
+    $('#opnieuw').addEventListener('click', reset);
+    $('#afspelen').addEventListener('click', togglePlay);
+    $('#thema').addEventListener('click', toggleTheme);
+    document.querySelectorAll('.tab').forEach((b) => {
+      b.addEventListener('click', () => setTab(b.dataset.tab));
+      b.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        const next = b.dataset.tab === 'schema' ? 'simulator' : 'schema';
+        setTab(next);
+        document.querySelector(`.tab[data-tab="${next}"]`).focus();
+      });
+    });
+
+    select(state.selected);
+    setTab('schema');
+    setDay(0);
+  }
+
+  window.HXApp = { setDay, setTab, select, clean, reset, state };
+  init();
+})();
+</script>
+</body>
+</html>

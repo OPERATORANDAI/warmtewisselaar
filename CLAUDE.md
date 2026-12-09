@@ -57,7 +57,12 @@ Licentie MIT, © 2026 Wouter de Weerd.
 ```
 src/model.js      rekenmodel (puur, geen DOM)
 src/config.js     demogetallen
-test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag
+src/i18n.js       taaltabel (alle schermtekst)
+src/ui/           sjabloon, stijl en app van de leermodule
+dist/index.html   gebouwde offline leermodule (npm run build; test controleert actualiteit)
+test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui
+scripts/build.js  bouwt dist/index.html
+scripts/screenshots.js  Edge headless: consolefouten + screenshots (docs/screenshots/)
 scripts/trend.js  tabel van het verloop over de demo-tijdas (npm run trend)
 scripts/if97-referentie.js  IF97 regio 1+2 (h_f, h_g): bron van de r-tabel, gecontroleerd tegen de norm
 docs/wetten.md    alle formules met eenheden, geldigheid en bron
@@ -72,9 +77,27 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron
   De circulatie zakt 28 % tussen dag 0 en dag 150.
 - Leerpunt voor de schermen: bij gesmoorde stroming volgt de klepstand alleen het
   stoomverbruik (licht dalend), terwijl PT-102 ruim verdubbelt. PT-102 is het vroege signaal.
-- Open aandachtspunt: h_binnen stijgt met de vervuiling (2 630 → 3 190 W/m²K).
-  De vernauwing verhoogt de snelheid meer dan de lagere flow die verlaagt
-  (zie [W7]). Er moet nog besloten worden of dat zo blijft.
+- Besloten (2026-12-10): h_binnen blijft rekenen met d_eff, zodat hydrauliek en
+  warmteoverdracht dezelfde diameter gebruiken. Dit wijkt bewust af van de
+  TEMA-conventie (zie [W7]). h_binnen stijgt daardoor met de vervuiling
+  (2 630 → 3 190 W/m²K).
 
-**Volgende stap (nog niet gestart):** schermen + taaltabel. De toestemming voor de
-CSS-variabelen in `$HOME\vetzuurkolom` is gegeven (zie regel 4).
+**Ideeën voor later**
+- Oefening "versleten pompwaaier": H₀ van P-101 lager bij gelijke R_f. De flow zakt
+  dan zonder vernauwing, dus h_binnen daalt wel. Dat is het contrast met vervuiling.
+
+**Stap 2 — offline leermodule (afgerond 2026-12-10)**
+- `dist/index.html`: één offline bestand (`npm run build`). Bronnen: `src/ui/index.html`,
+  `src/ui/styles.css`, `src/ui/app.js`, `src/i18n.js` (taaltabel, ook de uitleg per onderdeel).
+- Tabblad Schema: klikbaar procesbeeld (11 onderdelen) met wat, wet + formule en storingen.
+  Op een smal scherm is er ook een rij knoppen per onderdeel.
+- Tabblad Simulator: DCS-beeld met live tags, doorsnede van een pijp (δ), 6 trends
+  (PT-102, TV-101, FT-103, PDT-104, Q, TT-101) met een band waar de klep op 100 % staat, en een tabel.
+- Bediening: tijdschuif 0–180 dagen, Afspelen, Reinigen (op de huidige dag), Opnieuw beginnen.
+- Huisstijl: alleen de CSS-variabelen (kleuren, maten) uit vetzuurkolom, licht + donker.
+  Daar staan geen variabelen voor lettertypen, dus de module gebruikt een systeemlettertype.
+- `npm run screenshots`: Edge headless via het DevTools-protocol. Faalt bij consolefouten.
+  Screenshots staan in `docs/screenshots/`.
+- ISA-tags (E-101, TT-101, …) staan als vaste namen in de code en worden niet vertaald.
+
+**Volgende stap:** nog niet bepaald.

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warmtewisselaar E-101</title>
+<!-- @css -->
+</head>
+<body>
+<noscript><p class="noscript" data-i18n="app.noscript"></p></noscript>
+
+<header class="kop">
+  <div class="kop__tekst">
+    <h1 data-i18n="app.title"></h1>
+    <p class="kop__sub" data-i18n="app.subtitle"></p>
+  </div>
+  <button type="button" class="knop knop--klein knop--icoon" id="thema" data-i18n-aria="app.theme" data-i18n-title="app.theme">◐</button>
+</header>
+
+<section class="bediening" aria-labelledby="dag-label">
+  <div class="bediening__rij">
+    <label class="dag" for="dag">
+      <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
+      <output id="dag-uit" class="dag__waarde" for="dag"></output>
+    </label>
+    <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
+    <div class="knoppen">
+      <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
+      <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
+      <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
+    </div>
+  </div>
+  <p class="bediening__sinds" id="sinds"></p>
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="status__label" id="status-label"></span>
+    <span class="status__tekst" id="status-tekst"></span>
+    <span class="status__regime" id="status-regime"></span>
+  </div>
+</section>
+
+<nav class="tabs" role="tablist" data-i18n-aria="tab.list">
+  <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
+  <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
+</nav>
+
+<main>
+  <section id="paneel-schema" class="paneel" role="tabpanel" aria-labelledby="tab-schema">
+    <div class="schema-indeling">
+      <div class="kaart kaart--schema">
+        <h2 class="kaart__titel" data-i18n="schema.title"></h2>
+        <p class="hint" data-i18n="schema.hint"></p>
+        <div class="procesvak" id="schema-svg"></div>
+        <div class="chips" id="chips" role="group" data-i18n-aria="schema.chips"></div>
+      </div>
+      <aside class="kaart info" id="info" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="paneel-simulator" class="paneel" role="tabpanel" aria-labelledby="tab-simulator" hidden>
+    <div class="kpi" id="kpi" data-i18n-aria="sim.kpi"></div>
+    <div class="sim-indeling">
+      <div class="kaart kaart--dcs">
+        <h2 class="kaart__titel" data-i18n="sim.title"></h2>
+        <div class="procesvak procesvak--dcs" id="dcs-svg"></div>
+      </div>
+      <div class="kaart kaart--pijp">
+        <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
+        <div id="pijp"></div>
+      </div>
+    </div>
+    <div class="kaart">
+      <h2 class="kaart__titel" data-i18n="sim.trends"></h2>
+      <p class="hint" data-i18n="sim.trendsHint"></p>
+      <div class="trends" id="trends"></div>
+      <details class="tabelvak">
+        <summary data-i18n="sim.table"></summary>
+        <div class="tabelscroll" id="tabel"></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="voet" data-i18n="app.footer"></footer>
+
+<!-- @js -->
+</body>
+</html>
