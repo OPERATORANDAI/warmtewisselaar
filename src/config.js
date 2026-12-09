@@ -1,0 +1,81 @@
+/*
+ * Demogetallen voor E-101. Eigen, plausibele waarden — niet afkomstig van
+ * een bestaande installatie. Alles in SI; de praktische eenheid staat erachter.
+ *
+ * Tags: E-101 warmtewisselaar, P-101 circulatiepomp, TT-101/TIC-101/TV-101
+ * uitlaattemperatuur + stoomklep, PT-102 manteldruk, FT-103 circulatieflow,
+ * PDT-104 drukval E-101, TT-105 inlaattemperatuur.
+ *
+ * MIT-licentie, © 2026 Wouter de Weerd.
+ */
+(function (root, factory) {
+  const cfg = factory();
+  if (typeof module === 'object' && module.exports) module.exports = cfg;
+  else root.HXConfig = cfg;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const DAY = 86400;   // s
+  const K = 273.15;
+
+  return {
+    // Procesmedium (eenfasig, constante stofeigenschappen)
+    process: {
+      density: 850,                 // kg/m³
+      heatCapacity: 2200,           // J/(kg·K)
+      viscosity: 0.8e-3,            // Pa·s (0,8 mPa·s)
+      conductivity: 0.13,           // W/(m·K)
+      inletTemperature: 95 + K,     // K  (TT-105: 95 °C)
+      setpoint: 115 + K,            // K  (TIC-101: 115 °C)
+    },
+
+    // E-101: pijpenbundel, proces in de pijpen, stoom in de mantel
+    exchanger: {
+      tubeCount: 120,               // -
+      passes: 4,                    // - (pijpzijde)
+      outerDiameter: 0.025,         // m (25 mm)
+      wallThickness: 0.002,         // m (2 mm) → d_i = 21 mm
+      length: 4.0,                  // m
+      wallConductivity: 50,         // W/(m·K), koolstofstaal
+      roughness: 4.5e-5,            // m (0,045 mm), commercieel staal
+      minorLossPerPass: 1.5,        // - (in- en uitstroom + keerkamer per pass)
+    },
+
+    // Mantelzijde (condenserende stoom)
+    steamSide: {
+      headerPressure: 10e5,         // Pa (10 bar(a)), verzadigd
+      condensingCoefficient: 8000,  // W/(m²·K), filmcondensatie
+      foulingResistance: 1.0e-4,    // m²·K/W, schone stoom
+    },
+
+    // Vervuiling binnenzijde (Kern-Seaton)
+    fouling: {
+      asymptoticResistance: 2.4e-3, // m²·K/W  (R_f∞, demo: bewust zwaar; afgestemd zodat
+                                    //  TV-101 rond dag 125 op 100 % komt)
+      timeConstant: 60 * DAY,       // s (τ = 60 dagen)
+      depositConductivity: 0.5,     // W/(m·K)  (λ_vuil)
+    },
+
+    // Circulatiepomp P-101
+    pump: {
+      shutoffHead: 25,              // m (H₀ bij nul debiet)
+      maxFlow: 150 / 3600,          // m³/s (150 m³/h bij H = 0)
+    },
+
+    // Leidingen van de gesloten kring (buiten E-101): ΔP = k·V²
+    piping: {
+      resistance: 1.6e8,            // Pa/(m³/s)²  (≈ 0,8 bar bij 80 m³/h)
+    },
+
+    // Stoomklep TV-101
+    valve: {
+      kvMax: 20,                    // m³/h bij 100 % (lineaire karakteristiek)
+      criticalPressureDropRatio: 0.45, // x_k = F_γ·x_T → kritisch als p_mantel < 0,55·p_leiding
+    },
+
+    // Demo-tijdas
+    demo: {
+      days: [0, 30, 60, 90, 120, 150],
+      horizonDays: 180,
+    },
+  };
+});
