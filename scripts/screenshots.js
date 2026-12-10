@@ -131,20 +131,78 @@ async function main() {
       console.log(`  ${name}.png  (${Math.round(size.width)}×${Math.round(size.height)})`);
     }
 
+    async function shotView(name) {
+      await sleep(150);
+      const r = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(OUTDIR, `${name}.png`), Buffer.from(r.data, 'base64'));
+      console.log(`  ${name}.png  (beeldvullend)`);
+    }
+
     // Controles op de inhoud (gedrag, geen opmaak).
     async function check(label, expr) {
       const ok = await evaluate(expr);
       if (!ok) problems.push(`controle mislukt: ${label}`);
     }
 
+    // Vaste kop en passend beeld, per schermmaat
+    const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
+    const rectOf = (sel) => `(() => { const e = document.querySelector('${sel}'); if (!e) return null; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), bottom: Math.round(r.bottom), right: Math.round(r.right), h: Math.round(r.height) }; })()`;
+    const headerPos = `JSON.stringify([...document.querySelectorAll('#kop h1, #kop .tab, #kop #thema')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }))`;
+    for (const [w, h, mobile] of [[1920, 1080, false], [1366, 768, false], [390, 844, true]]) {
+      const tag = `${w}×${h}`;
+      console.log(`Kop en indeling ${tag}:`);
+      await load(w, h, mobile);
+      let ref = null;
+      for (const name of TABS) {
+        await ui.tab(name);
+        await evaluate('window.scrollTo(0, 0)');
+        await sleep(80);
+        const pos = await evaluate(headerPos);
+        if (ref === null) ref = pos;
+        else if (pos !== ref) problems.push(`${tag}: kop/tabbladen verspringen op tabblad ${name}: ${pos} ≠ ${ref}`);
+        // Sticky: na scrollen staat de kop op dezelfde plek
+        await evaluate('window.scrollTo(0, 600)');
+        await sleep(80);
+        const posScrolled = await evaluate(headerPos);
+        const scrolled = await evaluate('window.scrollY');
+        if (scrolled > 0 && posScrolled !== ref) problems.push(`${tag}: kop verschuift bij scrollen op tabblad ${name}`);
+        await evaluate('window.scrollTo(0, 0)');
+        await sleep(50);
+        const kop = await evaluate(rectOf('#kop'));
+        const vh = await evaluate('window.innerHeight');
+        const inView = async (label, sel) => {
+          const r = await evaluate(rectOf(sel));
+          if (!r) { problems.push(`${tag}: ${label} niet gevonden`); return; }
+          if (r.top < kop.bottom - 1 || r.bottom > vh + 1 || r.h < 40 && !/dag/.test(sel)) problems.push(`${tag}: ${label} niet volledig in beeld zonder scrollen (${r.top}–${r.bottom}, scherm ${kop.bottom}–${vh})`);
+        };
+        if (name === 'schema') {
+          await inView('procesbeeld schema', '#schema-svg svg');
+          if (w >= 1000) {
+            const r = await evaluate(rectOf('#schema-svg svg'));
+            if (r.h < (vh - kop.bottom) * 0.6) problems.push(`${tag}: procesbeeld vult de schermhoogte niet (${r.h} px van ${vh - kop.bottom})`);
+          }
+          await check(`${tag}: geen inleidende tekst boven het procesbeeld`, `document.querySelector('#schema-svg').getBoundingClientRect().top - document.querySelector('.kaart--schema').getBoundingClientRect().top < 30`);
+        }
+        if (name === 'simulator') {
+          await inView('DCS-beeld', '#dcs-svg svg');
+          await inView('tijdschuif', '#dag');
+          await inView('pijpdoorsnede', '#pijp svg');
+          await check(`${tag}: storingen standaard ingeklapt, onder de trends`, `!document.getElementById('storingen-vak').open && document.getElementById('storingen-vak').getBoundingClientRect().top > document.getElementById('trends').getBoundingClientRect().bottom`);
+          await check(`${tag}: statusregel kort (één regel op laptop)`, `document.getElementById('status').textContent.length < 160 && (window.innerWidth < 1000 || document.getElementById('status').getBoundingClientRect().height < 40)`);
+        }
+        await check(`${tag} ${name}: geen horizontale overloop`, `document.documentElement.scrollWidth <= window.innerWidth + 1`);
+        if (w === 1366) await shotView(`tab-${name}-1366`);
+      }
+    }
+
     console.log('Laptop 1280 px:');
     await load(1280, 900, false);
     await ui.tab('schema'); await ui.day(0); await ui.pick('e101-pijpen');
     await check('dag 0 op setpoint', `!document.getElementById('status').classList.contains('status--alarm')`);
-    await check('info toont formule', `!!document.querySelector('#info .formule')`);
+    await check('zijpaneel: geen formule, wel de wet bij naam en een link naar het lesboek', `!document.querySelector('#info .formule, #info code') && !!document.querySelector('#info .wetzin') && /Meer in het lesboek, hoofdstuk/.test(document.getElementById('info').textContent)`);
     await shot('schema-dag000');
     await ui.pick('tt106');
-    await check('schema: TT-106 met uitleg en wet', `/TT-106/.test(document.getElementById('info').textContent) && /onderkoeling/.test(document.getElementById('info').textContent) && !!document.querySelector('#info .formule')`);
+    await check('schema: TT-106 met uitleg en wet', `/TT-106/.test(document.getElementById('info').textContent) && /onderkoeling/.test(document.getElementById('info').textContent) && !document.querySelector('#info .formule')`);
     await shot('schema-tt106');
     await ui.day(150); await ui.pick('tv101');
     await check('dag 150 alarm', `document.getElementById('status').classList.contains('status--alarm')`);
@@ -166,6 +224,7 @@ async function main() {
     const fault = (id, v) => evaluate(`(() => { const i = document.getElementById('storing-${id}'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     const tagNum = (id) => `parseFloat(document.querySelector('#dcs-svg [data-tag="${id}"] text').textContent.replace(',', '.'))`;
     await evaluate(`HXApp.reset()`); await ui.day(20);
+    await evaluate(`document.getElementById('storingen-vak').open = true`);
     const ref = await evaluate(`({ pt: ${tagNum('pt102')}, ft: ${tagNum('ft103')}, pdt: ${tagNum('pdt104')}, tt106: ${tagNum('tt106')} })`);
     const now = () => evaluate(`({ pt: ${tagNum('pt102')}, ft: ${tagNum('ft103')}, pdt: ${tagNum('pdt104')}, tt106: ${tagNum('tt106')} })`);
     await fault('air', 5);
@@ -240,7 +299,7 @@ async function main() {
     await check('link uit schema (TV-101) opent hoofdstuk 5', `HXApp.state.tab === 'lesboek' && HXApp.state.lesson === 5`);
     await ui.tab('simulator'); await ui.day(120);
     await evaluate(`document.querySelector('#trends .trend[data-trend="pt102"] a[data-les]').click()`);
-    await check('link uit trend PT-102 opent hoofdstuk 4', `HXApp.state.tab === 'lesboek' && HXApp.state.lesson === 4 && document.getElementById('bediening').hidden`);
+    await check('link uit trend PT-102 opent hoofdstuk 4', `HXApp.state.tab === 'lesboek' && HXApp.state.lesson === 4 && document.getElementById('paneel-simulator').hidden`);
     await evaluate(`window.scrollTo(0, 0)`);
     // Toetsvraag 1 goed beantwoorden
     await evaluate(`(() => { const f = document.querySelector('#les .vraag'); f.querySelector('input[value="' + f.dataset.answer + '"]').click(); })()`);

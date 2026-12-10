@@ -249,25 +249,24 @@
     renderInfo();
   }
 
+  /** Zijpaneel schema, VaPro A: gewone taal, de wet bij naam, geen formules (die staan in het lesboek). */
   function renderInfo() {
-    const c = L.components[state.selected];
+    const id = state.selected;
+    const c = L.components[id];
     const p = cur();
-    const laws = c.laws.map((l) => `
-      <div class="wetkaart wetkaart--${l.kind}">
-        <span class="wetkaart__soort">${esc(t('kind.' + l.kind))}</span>
-        <span class="wetkaart__naam">${esc(l.name)}</span>
-        <code class="formule">${esc(l.formula)}</code>
-      </div>`).join('');
+    const n = COMPONENT_LESSONS[id];
     const wrong = c.wrong.map((w) => `<li>${esc(w)}</li>`).join('');
     const now = c.now.map((k) => `<dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd>`).join('');
     $('#info').innerHTML = `
       <h2>${esc(c.name)}</h2>
       <h3>${esc(t('info.what'))}</h3><p>${esc(c.what)}</p>
-      <h3>${esc(t('info.law'))}</h3>${laws}
+      <h3>${esc(t('info.see'))}</h3><p>${esc(c.see)}</p>
+      <dl class="nu" aria-label="${esc(t('info.now', { day: state.day }))}">${now}</dl>
+      <p class="hint">${esc(t('info.now', { day: state.day }))}</p>
       <h3>${esc(t('info.wrong'))}</h3><ul>${wrong}</ul>
-      <h3>${esc(t('info.now', { day: state.day }))}</h3><dl class="nu">${now}</dl>
-      <h3>${esc(t('les.related'))}</h3>
-      <ul class="leslinks">${(COMPONENT_LESSONS[state.selected] || []).map((n) => `<li>${lessonLink(n)}</li>`).join('')}</ul>`;
+      <h3>${esc(t('info.law'))}</h3>
+      <p class="wetzin"><strong>${esc(c.law.name)}.</strong> ${esc(c.law.text)}</p>
+      <p class="info__meer">${lessonLink(n, t('info.more', { n }))}</p>`;
   }
 
   // ------------------------------------------------------------------
@@ -296,7 +295,6 @@
             <li><span class="staal staal--stroom"></span>${esc(t('pipe.flow', { deff: fmt('deff', p) }))}</li>
             <li><span class="staal staal--schoon"></span>${esc(t('pipe.clean', { di: t('unit.mm', { v: num(dI, 1) }) }))}</li>
           </ul>
-          <p class="pijp__wet">${esc(t('pipe.law', { rf: fmt('rf', p) }))}</p>
           <p class="pijp__les">${lessonLink(3)}</p>
         </div>
       </div>`;
@@ -465,30 +463,19 @@
   }
 
   // ------------------------------------------------------------------
-  // Status, KPI-tegels, bediening
+  // Status en bediening
   // ------------------------------------------------------------------
+  /** Korte statusregel in de simulator; de uitleg staat in het lesboek (H5, H8). */
   function renderStatus(p) {
     const alarm = isSaturated(p);
     $('#status').classList.toggle('status--alarm', alarm);
-    $('#status-label').textContent = t(alarm ? 'status.label.alarm' : 'status.label.ok');
-    $('#status-tekst').textContent = alarm
-      ? t('status.saturated', { tt: fmt('tt101', p), sp: fmt('sp', p) })
-      : t('status.ok', { sp: fmt('sp', p), open: fmt('valve', p) });
-    $('#status-regime').textContent = p.regime === 'CRITICAL' ? t('status.critical')
-      : p.regime === 'SUBCRITICAL' ? t('status.subcritical') : '';
-    $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5);
+    $('#status-label').textContent = alarm
+      ? t('status.label.alarm', { tt: fmt('tt101', p) })
+      : t('status.label.ok', { open: fmt('valve', p) });
+    $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5, t('les.linkShort', { n: alarm ? 8 : 5 }));
     $('#status-storing').textContent = faultSummary();
     $('#dag-uit').textContent = String(state.day);
     $('#sinds').textContent = t('ctrl.sinceCleaning', { days: p.tsc });
-  }
-
-  function renderKpi(p) {
-    const items = [
-      ['pt102', false], ['valve', isSaturated(p)], ['ft103', false],
-      ['pdt104', false], ['q', false], ['tt101', isBelowSp(p)],
-    ];
-    $('#kpi').innerHTML = items.map(([k, alarm]) =>
-      `<div class="kpi__tegel${alarm ? ' is-alarm' : ''}"><span class="kpi__naam">${esc(t('val.' + k))}</span><span class="kpi__waarde">${esc(fmt(k, p))}</span></div>`).join('');
   }
 
   function render() {
@@ -496,7 +483,6 @@
     renderStatus(p);
     if (state.tab === 'schema') renderInfo();
     else if (state.tab === 'simulator') {
-      renderKpi(p);
       updateDcsTags($('#dcs-svg'), p);
       renderPipe(p);
       renderTrends();
@@ -556,13 +542,18 @@
     $('#paneel-simulator').hidden = tab !== 'simulator';
     $('#paneel-lesboek').hidden = tab !== 'lesboek';
     $('#paneel-oefenen').hidden = tab !== 'oefenen';
-    $('#bediening').hidden = tab === 'lesboek' || tab === 'oefenen';
     if (tab === 'lesboek') { stop(); renderLesson(); }
     if (tab === 'oefenen') { stop(); openExercises(); }
     else if (/^#les-/.test(location.hash)) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// zonder history */ }
     }
     render();
+  }
+
+  /** Hoogte van de vaste kop als CSS-variabele, zodat de panelen precies onder de kop passen. */
+  function measureHeader() {
+    const h = $('#kop').getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--kop-h', `${Math.round(h)}px`);
   }
 
   function toggleTheme() {
@@ -577,10 +568,10 @@
   // ------------------------------------------------------------------
   const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
 
-  // Onderdeel van het procesbeeld → hoofdstukken met meer uitleg
+  // Onderdeel van het procesbeeld → hoofdstuk met meer uitleg (link in het zijpaneel)
   const COMPONENT_LESSONS = {
-    'e101-pijpen': [2, 3], 'e101-mantel': [1, 4], p101: [7], tv101: [5], condenspot: [0, 4],
-    tt105: [0, 1], tt101: [8], tic101: [8], pt102: [4, 9], ft103: [7], pdt104: [6], tt106: [9, 4],
+    'e101-pijpen': 3, 'e101-mantel': 4, p101: 7, tv101: 5, condenspot: 4,
+    tt105: 1, tt101: 8, tic101: 8, pt102: 4, ft103: 7, pdt104: 6, tt106: 9,
   };
 
   function lessonLink(n, text) {
@@ -1213,7 +1204,7 @@
           dots: [{ x: v.dag, y: p.tt101 }],
         }]);
         readouts(root, [
-          [t('lab.status'), t(isSaturated(p) ? 'status.label.alarm' : 'status.label.ok')],
+          [t('lab.status'), isSaturated(p) ? t('status.label.alarm', { tt: fmt('tt101', p) }) : t('status.label.ok', { open: fmt('valve', p) })],
           val('valve', p), val('tt101', p), val('pt102', p), [lab.reach, reach],
         ]);
         root.querySelector('.lab__waarden').classList.toggle('is-alarm', isSaturated(p));
@@ -1687,6 +1678,8 @@
 
     initLessons();
     initFaultMenu();
+    measureHeader();
+    window.addEventListener('resize', measureHeader);
     select(state.selected);
     setTab('schema');
     setDay(0);

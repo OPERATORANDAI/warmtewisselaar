@@ -128,13 +128,15 @@ button, input { font: inherit; color: inherit; }
 :focus-visible { outline: var(--rand-dik) solid var(--accent); outline-offset: 2px; }
 .noscript { padding: var(--ruimte); }
 
-/* ---- Kop ---- */
+/* ---- Vaste kop: titel, tabbladen, thema (zelfde hoogte op elk tabblad) ---- */
 .kop {
-  display: flex; gap: var(--ruimte); align-items: flex-start; justify-content: space-between;
-  padding: var(--ruimte) var(--ruimte) 0; max-width: 1280px; margin: 0 auto;
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: stretch; gap: var(--ruimte);
+  padding: 0 var(--ruimte); min-height: 56px;
+  background: var(--vlak); border-bottom: var(--rand) solid var(--vlak-rand);
 }
-.kop h1 { font-size: 1.5rem; }
-.kop__sub { margin: 4px 0 0; color: var(--tekst-zacht); font-size: 0.95rem; }
+.kop__titel { font-size: 1.15rem; white-space: nowrap; align-self: center; }
+.kop #thema { align-self: center; margin-left: auto; }
 
 /* ---- Knoppen ---- */
 .knop {
@@ -145,65 +147,87 @@ button, input { font: inherit; color: inherit; }
 .knop--primair { background: var(--accent); border-color: var(--accent-rand); color: var(--tekst-omgekeerd); }
 .knop--klein { padding: 6px 10px; min-height: 36px; font-size: 0.875rem; }
 
-/* ---- Bediening (tijdschuif + status) ---- */
-.bediening {
-  max-width: 1280px; margin: var(--ruimte) auto 0; padding: 12px var(--ruimte);
-  background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius);
-}
-@media (min-width: 1312px) { .bediening { margin-left: auto; margin-right: auto; } }
-@media (max-width: 1311px) { .bediening { margin-left: var(--ruimte); margin-right: var(--ruimte); } }
-.bediening__rij { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.dag { display: flex; align-items: baseline; gap: 8px; min-width: 7.5rem; }
+/* ---- Simulatorbalk: tijdschuif, knoppen en korte statusregel ---- */
+.simbalk { padding: 10px var(--ruimte); }
+.simbalk__rij { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.dag { display: flex; align-items: baseline; gap: 8px; min-width: 5.5rem; }
 .dag__label { color: var(--tekst-zacht); font-size: 0.875rem; }
-.dag__waarde { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-#dag { flex: 1 1 240px; min-width: 200px; accent-color: var(--accent); height: 32px; }
+.dag__waarde { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#dag { flex: 1 1 240px; min-width: 160px; accent-color: var(--accent); height: 32px; }
+.simbalk__sinds { color: var(--tekst-zacht); font-size: 0.875rem; white-space: nowrap; }
 .knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
-.bediening__sinds { margin: 6px 0 0; color: var(--tekst-zacht); font-size: 0.875rem; }
 
 .status {
-  margin-top: 10px; padding: 10px 12px; border-radius: var(--radius);
+  margin-top: 8px; padding: 4px 10px; border-radius: var(--radius);
   border: var(--rand) solid var(--vlak-rand); background: var(--vlak-diep);
-  display: grid; gap: 4px;
+  display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; font-size: 0.9rem;
 }
 .status__label { font-weight: 700; }
 .status__label::before { content: "✓ "; color: var(--loopt); }
 .status--alarm { background: var(--alarm-vlak); border-color: var(--alarm); }
 .status--alarm .status__label { color: var(--alarm); }
 .status--alarm .status__label::before { content: "⚠ "; color: var(--alarm); }
-.status__regime { color: var(--tekst-zacht); font-size: 0.9rem; }
+.status__les { margin-left: auto; }
 
-/* ---- Tabs ---- */
-.tabs {
-  display: flex; gap: 4px; max-width: 1280px; margin: var(--ruimte) auto 0; padding: 0 var(--ruimte);
-  border-bottom: var(--rand) solid var(--vlak-rand);
-}
+/* ---- Tabs (in de kop) ---- */
+.tabs { display: flex; gap: 2px; align-self: flex-end; }
 .tab {
-  border: var(--rand) solid transparent; border-bottom: none; background: none; cursor: pointer;
-  padding: 10px 18px; border-radius: var(--radius) var(--radius) 0 0; color: var(--tekst-zacht);
-  font-weight: 600; min-height: 44px; margin-bottom: -1px;
+  border: none; background: none; cursor: pointer; padding: 0 16px; height: 48px;
+  color: var(--tekst-zacht); font-weight: 600; border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: inset 0 calc(-1 * var(--rand-dik)) 0 transparent;
 }
-.tab[aria-selected='true'] {
-  background: var(--vlak); border-color: var(--vlak-rand); color: var(--tekst);
-  box-shadow: inset 0 var(--rand-dik) 0 var(--accent);
-}
+.tab:hover { color: var(--tekst); background: var(--vlak-diep); }
+.tab[aria-selected='true'] { color: var(--tekst); box-shadow: inset 0 calc(-1 * var(--rand-dik)) 0 var(--accent); }
 
 /* ---- Panelen en kaarten ---- */
-main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
+:root { --kop-h: 57px; --scherm-h: calc(100vh - var(--kop-h)); }
+@supports (height: 100dvh) { :root { --scherm-h: calc(100dvh - var(--kop-h)); } }
+main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
+#paneel-lesboek, #paneel-oefenen { max-width: 1280px; margin: 0 auto; }
 .paneel[hidden] { display: none; }
+[id] { scroll-margin-top: calc(var(--kop-h) + 8px); }
 .kaart {
   background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius);
   padding: var(--ruimte); margin-bottom: var(--ruimte); min-width: 0;
 }
 .kaart__titel { font-size: 1.1rem; margin-bottom: 4px; }
+.kaart__kop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.kaart__kop .hint { margin: 0; }
 .hint { margin: 0 0 8px; color: var(--tekst-zacht); font-size: 0.875rem; }
 
+/* Schema: procesbeeld bovenaan, vult de schermhoogte (min de kop) */
 .schema-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); }
 .schema-indeling > .kaart { margin-bottom: 0; }
-@media (min-width: 1000px) { .schema-indeling { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); } }
+.schema__hint { margin: 6px 0 0; text-align: center; }
+@media (min-width: 1000px) {
+  .schema-indeling {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    height: calc(var(--scherm-h) - 2 * var(--ruimte)); min-height: 420px;
+  }
+  .kaart--schema { display: flex; flex-direction: column; min-height: 0; }
+  .info { overflow-y: auto; min-height: 0; }
+}
 
-.sim-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); margin-bottom: var(--ruimte); }
+/* Simulator: balk + DCS-beeld + pijpdoorsnede samen op schermhoogte, trends eronder */
+.sim-boven { margin-bottom: var(--ruimte); }
+.sim-boven > .simbalk { margin-bottom: var(--ruimte); }
+.sim-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); }
 .sim-indeling > .kaart { margin-bottom: 0; }
-@media (min-width: 1000px) { .sim-indeling { grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); } }
+@media (min-width: 1000px) {
+  .sim-boven {
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    height: calc(var(--scherm-h) - 2 * var(--ruimte)); min-height: 460px;
+  }
+  .sim-indeling { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .kaart--dcs { display: flex; flex-direction: column; min-height: 0; }
+  .kaart--pijp { overflow-y: auto; min-height: 0; }
+}
+
+/* Procesbeeld dat de beschikbare hoogte vult (verhouding blijft gelijk) */
+@media (min-width: 1000px) {
+  .procesvak--vul { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .procesvak.procesvak--vul svg { width: 100%; height: 100%; }
+}
 
 /* ---- Procesbeeld ---- */
 .procesvak { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -271,18 +295,12 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 .nu dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ---- KPI-tegels (alleen smal scherm) ---- */
-.kpi { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--ruimte); }
-.kpi__tegel { background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 8px 10px; }
-.kpi__naam { display: block; font-size: 0.75rem; color: var(--tekst-zacht); }
-.kpi__waarde { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.kpi__tegel.is-alarm { border-color: var(--alarm); background: var(--alarm-vlak); }
-.kpi__tegel.is-alarm .kpi__waarde { color: var(--alarm); }
-@media (max-width: 699px) { .kpi { display: grid; } }
+
 
 /* ---- Pijpdoorsnede ---- */
-.pijp { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 12px; align-items: center; }
+.pijp { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 12px; align-items: center; }
 @media (min-width: 1000px) { .pijp { grid-template-columns: 1fr; justify-items: center; } }
-.pijp svg { width: 100%; max-width: 220px; height: auto; display: block; }
+.pijp svg { width: 100%; max-width: 200px; max-height: 32vh; height: auto; display: block; }
 .pijp .wand { fill: var(--vlak-diep); stroke: var(--schema-rand); stroke-width: 1.5; }
 .pijp .laag { fill: var(--schema-pitch); }
 .pijp .stroom { fill: var(--schema-vloeistof); opacity: 0.35; }
@@ -335,7 +353,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 .tabelscroll tr.is-alarm td { color: var(--alarm); }
 
 /* ---- Voet ---- */
-.voet { max-width: 1280px; margin: 0 auto; padding: 0 var(--ruimte) var(--ruimte); color: var(--tekst-zacht); font-size: 0.8rem; }
+.voet { max-width: 1880px; margin: 0 auto; padding: 0 var(--ruimte) var(--ruimte); color: var(--tekst-zacht); font-size: 0.8rem; }
 
 /* ---- Onderdelenknoppen (alleen smal scherm) ---- */
 .chips { display: none; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -350,22 +368,15 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 /* ---- Smal scherm ---- */
 @media (max-width: 699px) {
   :root { --ruimte: 12px; }
-  .kop h1 { font-size: 1.25rem; }
-  .kop__sub { font-size: 0.875rem; }
-  .bediening__rij { gap: 8px; }
   #dag { flex-basis: 100%; order: 3; }
-  .knoppen { order: 2; }
+  .simbalk__sinds { order: 2; }
+  .knoppen { order: 4; }
   .knop { padding: 8px 10px; }
-  .tab { padding: 10px 14px; flex: 1; }
   .chips { display: flex; }
 }
-@media (max-width: 480px) {
-  .pijp { grid-template-columns: 1fr; justify-items: center; }
-  .pijp svg { max-width: 180px; }
-}
+
 
 /* ---- Links naar het lesboek ---- */
-.bediening[hidden] { display: none; }
 .leslink { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .leslink:hover { color: var(--accent-rand); }
 .leslinks { list-style: none; padding: 0 !important; }
@@ -379,7 +390,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 @media (min-width: 1000px) {
   .les-indeling { grid-template-columns: 270px minmax(0, 1fr); }
   .lessel { display: none !important; }
-  .lesnav { position: sticky; top: var(--ruimte); }
+  .lesnav { position: sticky; top: calc(var(--kop-h) + var(--ruimte)); }
 }
 @media (max-width: 999px) { .lesnav { display: none; } }
 .les-indeling > .kaart { margin-bottom: 0; }
@@ -565,10 +576,13 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 .legenda__lijn--3 { border-top-color: var(--schema-pitch); }
 #besluit-ander { margin-top: 4px; }
 
-/* Vier tabbladen op een smal scherm: compacter, en scrollen als het toch niet past */
-@media (max-width: 480px) {
-  .tabs { gap: 2px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
-  .tab { padding: 10px 10px; flex: 0 0 auto; }
+/* Smalle kop: titel + thema op de eerste regel, tabbladen eronder (vaste hoogte) */
+@media (max-width: 759px) {
+  .kop { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 44px 44px; gap: 0 8px; min-height: 0; padding: 0 var(--ruimte); }
+  .kop__titel { grid-column: 1; grid-row: 1; font-size: 1.05rem; }
+  .kop #thema { grid-column: 2; grid-row: 1; }
+  .tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+  .tab { flex: 1 0 auto; height: 44px; padding: 0 10px; }
 }
 /* Diagnose op een smal scherm: DCS-beeld leesbaar houden, binnen het kader horizontaal schuiven */
 @media (max-width: 640px) { .oef-dcs svg { min-width: 640px; } }
@@ -579,56 +593,39 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 .oef-doe { font-size: 0.95rem; margin: 10px 0 2px; }
 .oef-actie { font-weight: 600; }
 .lestabel--tekst thead th { text-align: left; }
+
+/* Storingen: inklapbaar blok onder de trends */
+.storingen > summary { cursor: pointer; list-style: revert; }
+.storingen > summary .kaart__titel { display: inline; margin: 0; }
+.storingen[open] > summary { margin-bottom: 8px; }
+
+/* Zijpaneel schema: wet bij naam in gewone taal */
+.info .wetzin { margin: 0; padding: 8px 10px; border-left: var(--rand-dik) solid var(--wet); background: var(--wet-zacht); border-radius: 0 var(--radius) var(--radius) 0; }
+.info .wetzin strong { color: var(--wet); }
+.info .info__meer { margin-top: 6px; }
+.info .nu { margin-top: 6px; }
 </style>
 </head>
 <body>
 <noscript><p class="noscript" data-i18n="app.noscript"></p></noscript>
 
-<header class="kop">
-  <div class="kop__tekst">
-    <h1 data-i18n="app.title"></h1>
-    <p class="kop__sub" data-i18n="app.subtitle"></p>
-  </div>
+<header class="kop" id="kop">
+  <h1 class="kop__titel" data-i18n="app.title"></h1>
+  <nav class="tabs" role="tablist" data-i18n-aria="tab.list">
+    <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
+    <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
+    <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
+    <button type="button" role="tab" id="tab-oefenen" class="tab" aria-controls="paneel-oefenen" aria-selected="false" data-tab="oefenen" data-i18n="tab.oefenen" tabindex="-1"></button>
+  </nav>
   <button type="button" class="knop knop--klein knop--icoon" id="thema" data-i18n-aria="app.theme" data-i18n-title="app.theme">◐</button>
 </header>
-
-<section class="bediening" id="bediening" aria-labelledby="dag-label">
-  <div class="bediening__rij">
-    <label class="dag" for="dag">
-      <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
-      <output id="dag-uit" class="dag__waarde" for="dag"></output>
-    </label>
-    <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
-    <div class="knoppen">
-      <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
-      <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
-      <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
-    </div>
-  </div>
-  <p class="bediening__sinds" id="sinds"></p>
-  <div class="status" id="status" role="status" aria-live="polite">
-    <span class="status__label" id="status-label"></span>
-    <span class="status__tekst" id="status-tekst"></span>
-    <span class="status__regime" id="status-regime"></span>
-    <span class="status__storing" id="status-storing"></span>
-    <span class="status__les" id="status-les"></span>
-  </div>
-</section>
-
-<nav class="tabs" role="tablist" data-i18n-aria="tab.list">
-  <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
-  <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
-  <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
-  <button type="button" role="tab" id="tab-oefenen" class="tab" aria-controls="paneel-oefenen" aria-selected="false" data-tab="oefenen" data-i18n="tab.oefenen" tabindex="-1"></button>
-</nav>
 
 <main>
   <section id="paneel-schema" class="paneel" role="tabpanel" aria-labelledby="tab-schema">
     <div class="schema-indeling">
-      <div class="kaart kaart--schema">
-        <h2 class="kaart__titel" data-i18n="schema.title"></h2>
-        <p class="hint" data-i18n="schema.hint"></p>
-        <div class="procesvak" id="schema-svg"></div>
+      <div class="kaart kaart--schema" data-i18n-aria="schema.title" role="region">
+        <div class="procesvak procesvak--vul" id="schema-svg"></div>
+        <p class="hint schema__hint" data-i18n="schema.hint"></p>
         <div class="chips" id="chips" role="group" data-i18n-aria="schema.chips"></div>
       </div>
       <aside class="kaart info" id="info" aria-live="polite"></aside>
@@ -636,32 +633,51 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   </section>
 
   <section id="paneel-simulator" class="paneel" role="tabpanel" aria-labelledby="tab-simulator" hidden>
-    <section class="kaart storingen" aria-labelledby="storingen-titel">
-      <h2 class="kaart__titel" id="storingen-titel" data-i18n="fault.title"></h2>
-      <p class="hint" data-i18n="fault.hint"></p>
-      <div class="storingen__schuiven" id="storingen"></div>
-    </section>
-    <div class="kpi" id="kpi" data-i18n-aria="sim.kpi"></div>
-    <div class="sim-indeling">
-      <div class="kaart kaart--dcs">
-        <h2 class="kaart__titel" data-i18n="sim.title"></h2>
-        <p class="hint" id="dcs-les"></p>
-        <div class="procesvak procesvak--dcs" id="dcs-svg"></div>
-      </div>
-      <div class="kaart kaart--pijp">
-        <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
-        <div id="pijp"></div>
+    <div class="sim-boven">
+      <section class="kaart simbalk" id="bediening" aria-labelledby="dag-label">
+        <div class="simbalk__rij">
+          <label class="dag" for="dag">
+            <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
+            <output id="dag-uit" class="dag__waarde" for="dag"></output>
+          </label>
+          <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
+          <span class="simbalk__sinds" id="sinds"></span>
+          <div class="knoppen">
+            <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
+            <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
+            <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
+          </div>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="status__label" id="status-label"></span>
+          <span class="status__storing" id="status-storing"></span>
+          <span class="status__les" id="status-les"></span>
+        </div>
+      </section>
+      <div class="sim-indeling">
+        <div class="kaart kaart--dcs">
+          <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="sim.title"></h2><span class="hint" id="dcs-les"></span></div>
+          <div class="procesvak procesvak--vul procesvak--dcs" id="dcs-svg"></div>
+        </div>
+        <div class="kaart kaart--pijp">
+          <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
+          <div id="pijp"></div>
+        </div>
       </div>
     </div>
     <div class="kaart">
-      <h2 class="kaart__titel" data-i18n="sim.trends"></h2>
-      <p class="hint" data-i18n="sim.trendsHint"></p>
+      <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="sim.trends"></h2><span class="hint" data-i18n="sim.trendsHint"></span></div>
       <div class="trends" id="trends"></div>
       <details class="tabelvak">
         <summary data-i18n="sim.table"></summary>
         <div class="tabelscroll" id="tabel"></div>
       </details>
     </div>
+    <details class="kaart storingen" id="storingen-vak">
+      <summary><h2 class="kaart__titel" data-i18n="fault.title"></h2></summary>
+      <p class="hint" data-i18n="fault.hint"></p>
+      <div class="storingen__schuiven" id="storingen"></div>
+    </details>
   </section>
 
   <section id="paneel-lesboek" class="paneel" role="tabpanel" aria-labelledby="tab-lesboek" hidden>
@@ -690,7 +706,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   </section>
 </main>
 
-<footer class="voet" data-i18n="app.footer"></footer>
+<footer class="voet"><span data-i18n="app.subtitle"></span> · <span data-i18n="app.footer"></span></footer>
 
 <script>
 /* src/config.js */
@@ -1446,12 +1462,8 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'ctrl.pause': 'Pauze',
       'ctrl.sliderLabel': 'Tijd in dagen sinds de start',
 
-      'status.label.ok': 'Op setpoint',
-      'status.label.alarm': 'Setpoint niet gehaald',
-      'status.ok': 'TIC-101 houdt TT-101 op setpoint ({sp}). TV-101 staat op {open}.',
-      'status.saturated': 'TV-101 staat op 100 %: er is geen regelreserve meer. TT-101 haalt het setpoint niet: {tt} in plaats van {sp}.',
-      'status.critical': 'Klep kritisch (gesmoorde stroming): de klepstand volgt alleen het stoomverbruik. Het vroege signaal van vervuiling is de stijgende manteldruk PT-102.',
-      'status.subcritical': 'Klep subkritisch: de manteldruk remt de stoomstroom, dus de klep moet verder open om dezelfde stoom door te laten.',
+      'status.label.ok': 'Op setpoint — TV-101 {open}',
+      'status.label.alarm': 'Klep op 100 % — setpoint niet haalbaar (TT-101 {tt})',
 
       'schema.title': 'Procesbeeld',
       'schema.hint': 'Klik op een onderdeel of instrument voor uitleg.',
@@ -1459,9 +1471,11 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'schema.svgLabel': 'Procesbeeld van warmtewisselaar E-101 met pomp, stoomklep, condenspot en instrumenten',
 
       'info.what': 'Wat het doet',
-      'info.law': 'Natuurwet en formule',
-      'info.wrong': 'Wat er in bedrijf misgaat',
-      'info.now': 'Nu, op dag {day}',
+      'info.see': 'Wat je ziet',
+      'info.wrong': 'Wat er misgaat en wat je doet',
+      'info.law': 'De wet erachter',
+      'info.more': 'Meer in het lesboek, hoofdstuk {n}',
+      'info.now': 'Waarden op dag {day} van de simulator.',
       'kind.law': 'Natuurwet',
       'kind.correlation': 'Empirische correlatie',
       'kind.assumption': 'Modelaanname',
@@ -1471,7 +1485,6 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'sim.trends': 'Trends over de dagen',
       'sim.trendsHint': 'Klik in een trend om naar die dag te gaan.',
       'sim.table': 'Toon de trends als tabel',
-      'sim.kpi': 'Actuele waarden',
       'sim.fingerprint': 'Herken de vingerafdruk van vervuiling',
 
       'svg.process': 'Proces',
@@ -1489,7 +1502,6 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'pipe.deposit': 'Vervuilingslaag δ = {delta}',
       'pipe.flow': 'Doorstroomd d_eff = {deff}',
       'pipe.clean': 'Schone binnendiameter d_i = {di}',
-      'pipe.law': 'Cilindrische laag [W3]: R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil) → R_f = {rf}',
 
       'trend.pt102': 'PT-102 manteldruk',
       'trend.valve': 'TV-101 klepstand',
@@ -1587,7 +1599,6 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'les.toSim': 'Bekijk het in de simulator',
       'les.link': 'Lesboek, hoofdstuk {n}: {title}',
       'les.linkShort': 'Lesboek H{n}',
-      'les.related': 'Meer uitleg in het lesboek',
       'lab.day': 'Dag',
       'lab.status': 'Status',
 
@@ -1691,174 +1702,148 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'e101-pijpen': {
         tag: 'E-101',
         name: 'E-101 pijpzijde (procesmedium)',
-        what: 'Het procesmedium stroomt in 4 passes door 120 pijpen van 25 × 2 mm. Het neemt de warmte op die door de pijpwand komt. Aan de binnenkant van deze pijpen groeit de vervuilingslaag.',
-        laws: [
-          { kind: 'law', name: 'Warmteweerstanden in serie, cilinderwand [W2]', formula: '1/U_o = d_o/(d_i·h_binnen) + R_f·d_o/d_i + d_o·ln(d_o/d_i)/(2·λ_wand) + R_f,buiten + 1/h_buiten' },
-          { kind: 'law', name: 'Warmteoverdracht [W1]', formula: 'Q = U_o·A_o·ΔT_lm' },
-          { kind: 'correlation', name: 'Filmcoëfficiënt binnenzijde, Dittus-Boelter [W7]', formula: 'Nu = 0,023·Re^0,8·Pr^0,4   (Re > 10 000)' },
-          { kind: 'law', name: 'Vervuilingsgroei, Kern-Seaton [W3]', formula: 'R_f(t) = R_f∞·(1 − e^(−t/τ))' },
-        ],
+        what: 'Het procesmedium stroomt door 120 pijpen en neemt de warmte van de stoom op. Aan de binnenkant van deze pijpen groeit de vuillaag.',
+        see: 'In het veld zie je de laag niet: hij zit binnenin. Op het scherm zie je hem aan PDT-104 (omhoog) en FT-103 (omlaag). In de simulator laat de doorsnede van de pijp zien hoe dik de laag is.',
         wrong: [
-          'Afzetting groeit aan: R_f stijgt en U_o daalt. Er is een hogere stoomtemperatuur nodig voor dezelfde warmte.',
-          'De laag maakt de pijp nauwer. Bij gelijke flow stijgt de drukval ongeveer met 1/d⁵.',
-          'Een lekkende pijp brengt procesmedium in het condensaat (of stoom in het proces).',
+          'Vuil zet zich af in de pijpen. Volg PT-102 en PDT-104 en plan het reinigen op tijd.',
+          'Een lekkende pijp brengt procesmedium in het condensaat. Laat het condensaat controleren en meld het.',
         ],
-        now: ['rf', 'delta', 'deff', 'hin', 'u', 'velocity'],
+        law: { name: 'Warmteweerstanden in serie', text: 'De warmte moet door alle lagen heen: stoomfilm, wand, vuil en vloeistoffilm. Elke laag remt haar af, en het vuil het meest.' },
+        now: ['delta', 'deff', 'pdt104'],
       },
       'e101-mantel': {
         tag: 'E-101',
         name: 'E-101 mantelzijde (stoom)',
-        what: 'Stoom condenseert op de buitenkant van de pijpen en geeft daarbij zijn verdampingswarmte af. De temperatuur waarbij dat gebeurt, ligt vast door de druk in de mantel.',
-        laws: [
-          { kind: 'law', name: 'Energiebalans condensatie [W4]', formula: 'Q = ṁ_stoom·r(T_s)' },
-          { kind: 'law', name: 'Verzadigingslijn (Clausius-Clapeyron, IAPWS-IF97) [W5]', formula: 'T_s = T_sat(p_mantel)' },
-          { kind: 'law', name: 'Verdampingswarmte [W6]', formula: 'r = h_g − h_f   (stoomtabel)' },
-        ],
+        what: 'In de mantel condenseert de stoom op de pijpen. Daarbij geeft hij zijn warmte af aan het procesmedium.',
+        see: 'Op het scherm zie je de druk in de mantel (PT-102) en de temperatuur van het condensaat (TT-106).',
         wrong: [
-          'Lucht en andere niet-condenseerbare gassen hopen zich op en verslechteren de condensatie. Ontluchten helpt.',
-          'Als het condensaat niet weg kan, loopt de mantel vol en wordt het werkzame oppervlak kleiner.',
+          'Lucht in de mantel remt de condensatie. Ontlucht via de ontluchting op de mantel, vooral na het opstarten.',
+          'Condensaat dat blijft staan, maakt het werkzame oppervlak kleiner. Controleer de condenspot en de condensaatafvoer.',
         ],
-        now: ['pt102', 'ts', 'steam', 'q'],
+        law: { name: 'Verzadigingslijn', text: 'Bij elke stoomdruk hoort één condensatietemperatuur. Hogere druk betekent hetere stoom.' },
+        now: ['pt102', 'ts', 'steam'],
       },
       p101: {
         tag: 'P-101',
         name: 'P-101 circulatiepomp',
-        what: 'Deze centrifugaalpomp houdt het procesmedium in beweging door de gesloten kring: proces → P-101 → E-101 → proces.',
-        laws: [
-          { kind: 'law', name: 'Werkpunt: pompkromme = systeemkromme [W9]', formula: 'ρ·g·H₀·(1 − (V̇/V̇_max)²) = k_leiding·V̇² + ΔP_E-101(V̇)' },
-          { kind: 'law', name: 'Drukval door wrijving, Darcy-Weisbach [W8]', formula: 'ΔP = n_pass·(f·L/d_eff + K)·ρ·v²/2' },
-        ],
+        what: 'De pomp houdt het procesmedium in beweging door de kring: proces, P-101, E-101 en terug.',
+        see: 'Op het scherm zie je de flow (FT-103). In het veld hoor en voel je de pomp, en zie je de stroom van de motor.',
         wrong: [
-          'Vervuiling in E-101 maakt de systeemkromme steiler. Het snijpunt schuift naar minder flow.',
-          'Een versleten waaier verlaagt de pompkromme. Ook dan zakt de flow.',
-          'Bij te lage zuigdruk treedt cavitatie op: geluid, trillingen en schade aan de waaier.',
+          'Een versleten waaier geeft minder flow, en PDT-104 daalt mee. Laat de pomp nakijken en vergelijk flow en motorstroom met de pompkromme.',
+          'Bij te weinig zuigdruk gaat de pomp caviteren: geluid en trillingen. Controleer het niveau aan de zuigkant.',
         ],
+        law: { name: 'Pompkromme en systeemkromme', text: 'De pomp levert zoveel flow dat zijn druk precies de weerstand van de kring overwint.' },
         now: ['ft103', 'pump', 'pdt104'],
       },
       tv101: {
         tag: 'TV-101',
         name: 'TV-101 stoomregelklep',
-        what: 'De regelklep laat stoom uit de 10 bar(a)-leiding naar de mantel. TIC-101 bepaalt de klepstand.',
-        laws: [
-          { kind: 'law', name: 'Klepvergelijking samendrukbaar medium (IEC 60534) [W10]', formula: 'ṁ = Kv·Y·√(ρ_ref·x·p_leiding·ρ₁/Δp_ref)/3600   met x = (p_leiding − p_mantel)/p_leiding' },
-          { kind: 'law', name: 'Gesmoorde (kritische) stroming [W10]', formula: 'p_mantel < 0,55·p_leiding  →  ṁ hangt alleen af van de klepstand' },
-        ],
+        what: 'De regelklep laat stoom uit de leiding naar de mantel. TIC-101 bepaalt hoe ver hij open staat.',
+        see: 'Op het scherm zie je de klepstand in %. In het veld zie je de standaanwijzer op de klep.',
         wrong: [
-          'Tijdens gesmoorde stroming verandert de klepstand nauwelijks terwijl de vervuiling groeit. De klepstand is dus een laat signaal; PT-102 is het vroege signaal.',
-          'Op 100 % is er geen regelreserve meer. Elke extra vervuiling laat TT-101 onder setpoint zakken.',
-          'Een klep die vastzit of lekt, regelt niet meer zoals de regelaar verwacht.',
+          'Lange tijd verandert de klepstand bijna niet, terwijl de vervuiling groeit. Kijk daarom naar PT-102: dat is het vroege signaal.',
+          'Op 100 % is er geen regelreserve meer en zakt TT-101 onder setpoint. Reinig, of verlaag de doorzet tot het geplande reinigen.',
+          'Een klep die vastzit, volgt de regelaar niet. Vergelijk de standaanwijzer met de uitgang van TIC-101 en meld het.',
         ],
-        now: ['valve', 'regime', 'steam', 'pt102'],
+        law: { name: 'Klepvergelijking', text: 'Zolang de druk in de mantel veel lager is dan in de leiding, bepaalt alleen de klepstand hoeveel stoom er door gaat.' },
+        now: ['valve', 'steam', 'pt102'],
       },
       condenspot: {
         tag: '',
         name: 'Condenspot',
-        what: 'De condenspot laat condensaat door en houdt stoom tegen, zodat de stoom in de mantel kan condenseren.',
-        laws: [
-          { kind: 'law', name: 'Massabalans mantel [W4]', formula: 'ṁ_condensaat = ṁ_stoom = Q/r' },
-          { kind: 'assumption', name: 'In dit model', formula: 'Ideale condenspot: al het condensaat gaat direct weg' },
-        ],
+        what: 'De condenspot laat condensaat door en houdt stoom tegen.',
+        see: 'In het veld: een warme pot met een afvoer. Werkt hij goed, dan komt er water uit en geen stoom.',
         wrong: [
-          'Bij lage manteldruk (net na reinigen, of als de klep bijna dicht is) is er te weinig drukverschil om het condensaat af te voeren. De mantel loopt dan vol.',
-          'Een defecte condenspot blaast stoom door: dat is energieverlies.',
+          'Een pot die dicht blijft, laat de mantel vollopen. TT-106 zakt dan ver onder de stoomtemperatuur. Controleer de pot en de afvoer.',
+          'Een pot die stoom doorblaast, verspilt energie. Laat hem nakijken.',
+          'Bij een heel lage manteldruk is er te weinig druk om het condensaat af te voeren. Let daarop na het reinigen.',
         ],
-        now: ['steam', 'pt102'],
+        law: { name: 'Massabalans', text: 'Alle stoom die de mantel in gaat, moet er als condensaat weer uit.' },
+        now: ['steam', 'tt106', 'pt102'],
       },
       tt105: {
         tag: 'TT-105',
         name: 'TT-105 inlaattemperatuur',
-        what: 'Meet de temperatuur van het procesmedium vóór E-101.',
-        laws: [
-          { kind: 'law', name: 'Energiebalans proceszijde [W1]', formula: 'Q = ṁ·c_p·(T_uit − T_in)' },
-        ],
+        what: 'Meet hoe warm het procesmedium E-101 in gaat.',
+        see: 'Op het scherm zie je de inlaattemperatuur. In dit model staat die vast.',
         wrong: [
-          'Een hogere inlaattemperatuur verlaagt de warmtevraag. Een lagere verhoogt hem.',
-          'Een afwijkende meting misleidt je bij het beoordelen van de warmtebalans.',
+          'Een kouder proces vraagt meer warmte, een warmer proces minder. Houd daar rekening mee als je trends vergelijkt.',
+          'Een meting die afwijkt, maakt de warmtebalans onbetrouwbaar. Vergelijk met een lokale thermometer.',
         ],
+        law: { name: 'Energiebalans', text: 'De warmte die het proces opneemt, hangt af van de flow en van hoeveel graden het medium opwarmt.' },
         now: ['tt105', 'tt101', 'q'],
       },
       tt101: {
         tag: 'TT-101',
         name: 'TT-101 uitlaattemperatuur',
-        what: 'Meet de temperatuur van het procesmedium na E-101. Dit is de gemeten waarde voor regelaar TIC-101.',
-        laws: [
-          { kind: 'law', name: 'Uitlaattemperatuur bij condenserende stoom [W1]', formula: 'T_uit = T_s − (T_s − T_in)·e^(−U_o·A_o/(ṁ·c_p))' },
-        ],
+        what: 'Meet hoe warm het procesmedium E-101 uit komt. TIC-101 regelt op deze meting.',
+        see: 'Op het scherm zie je TT-101 naast het setpoint.',
         wrong: [
-          'Staat TV-101 op 100 %, dan zakt TT-101 onder setpoint.',
-          'TT-101 op setpoint zegt niets over de warmte: bij minder circulatie gaat er minder warmte naar het proces.',
+          'Staat TV-101 op 100 %, dan zakt TT-101 onder setpoint. Reinig, of verlaag de doorzet tot het geplande reinigen.',
+          'TT-101 op setpoint betekent niet dat alles goed is. Bij minder circulatie gaat er minder warmte naar het proces. Kijk ook naar FT-103.',
         ],
-        now: ['tt101', 'sp', 'q', 'ft103'],
+        law: { name: 'Energiebalans', text: 'De stoom moet precies de warmte leveren die het medium nodig heeft om van TT-105 naar TT-101 te komen.' },
+        now: ['tt101', 'sp', 'q'],
       },
       tic101: {
         tag: 'TIC-101',
         name: 'TIC-101 temperatuurregelaar',
         what: 'Vergelijkt TT-101 met het setpoint en stuurt de stoomklep TV-101.',
-        laws: [
-          { kind: 'law', name: 'Benodigde stoomtemperatuur [W12]', formula: 'T_s,nodig = (SP − T_in·e^(−NTU))/(1 − e^(−NTU)),   NTU = U_o·A_o/(ṁ·c_p)' },
-          { kind: 'assumption', name: 'In dit model', formula: 'Ideale regelaar, klepstand begrensd op 0–100 %' },
-        ],
+        see: 'Op het scherm zie je het setpoint (SP) en de uitgang (OUT) in %.',
         wrong: [
-          'Op 100 % is de regelaar verzadigd: hij vraagt meer dan de klep kan geven.',
-          'Een echte PI-regelaar kan dan oplopen (windup) en reageert traag als de vraag weer daalt.',
+          'Staat de uitgang op 100 %, dan vraagt de regelaar meer dan de klep kan geven. Het setpoint aanpassen lost dat niet op.',
+          'Een echte regelaar kan dan "oplopen" en reageert later traag als de vraag weer daalt. Let daar op.',
         ],
+        law: { name: 'Energiebalans', text: 'De regelaar zoekt de stoomdruk waarbij er precies genoeg warmte naar het proces gaat.' },
         now: ['sp', 'tt101', 'valve'],
       },
       pt102: {
         tag: 'PT-102',
         name: 'PT-102 manteldruk',
-        what: 'Meet de stoomdruk in de mantel. Die druk bepaalt de condensatietemperatuur.',
-        laws: [
-          { kind: 'law', name: 'Verzadigingslijn [W5]', formula: 'T_s = T_sat(p_mantel)' },
-          { kind: 'law', name: 'Evenwicht klep en condensatie [W4]', formula: 'ṁ_klep(stand, p_leiding, p_mantel) = Q/r' },
-        ],
+        what: 'Meet de stoomdruk in de mantel. Die druk bepaalt hoe heet de stoom is.',
+        see: 'Op het scherm zie je de druk in bar(a). In het veld zie je de manometer op de mantel.',
         wrong: [
-          'Een stijgende manteldruk bij een gelijkblijvend setpoint is het vroege signaal van vervuiling. De klepstand verandert in die fase nauwelijks.',
-          'Een manteldruk onder 1 bar(a) kan problemen geven met de condensafvoer.',
+          'Stijgt PT-102 terwijl het setpoint gelijk blijft, dan heeft E-101 moeite. Kijk naar PDT-104 en TT-106 om de oorzaak te vinden.',
+          'Bij een heel lage manteldruk kan het condensaat slecht weg. Let daarop na het reinigen.',
         ],
-        now: ['pt102', 'ts', 'valve', 'regime'],
+        law: { name: 'Verzadigingslijn', text: 'Bij elke stoomdruk hoort één temperatuur. Is er hetere stoom nodig, dan moet de druk omhoog.' },
+        now: ['pt102', 'ts', 'valve'],
       },
       ft103: {
         tag: 'FT-103',
         name: 'FT-103 circulatieflow',
-        what: 'Meet de volumestroom door de circulatiekring en E-101.',
-        laws: [
-          { kind: 'law', name: 'Werkpunt pomp [W9]', formula: 'ΔP_pomp(V̇) = ΔP_systeem(V̇)' },
-          { kind: 'law', name: 'Warmtevraag [W1]', formula: 'Q = ṁ·c_p·(SP − T_in)' },
-        ],
+        what: 'Meet hoeveel procesmedium er rondgaat door de kring en E-101.',
+        see: 'Op het scherm zie je de flow in kubieke meter per uur.',
         wrong: [
-          'Vervuiling verlaagt de circulatie. Bij gelijk setpoint gaat er dan minder warmte naar het proces.',
-          'In een nauwere pijp stroomt het medium sneller, ook als de flow daalt. Daardoor wordt h_binnen niet slechter.',
+          'Daalt de flow terwijl PDT-104 stijgt, dan raken de pijpen vervuild. Plan het reinigen.',
+          'Dalen de flow en PDT-104 samen, dan levert de pomp minder. Laat de pomp nakijken.',
         ],
-        now: ['ft103', 'velocity', 'q'],
+        law: { name: 'Pompkromme en systeemkromme', text: 'Meer weerstand in de kring betekent minder flow.' },
+        now: ['ft103', 'pdt104', 'q'],
       },
       tt106: {
         tag: 'TT-106',
         name: 'TT-106 condensaattemperatuur',
-        what: 'Meet de temperatuur van het condensaat in de afvoerleiding na de condenspot. Normaal is het condensaat even warm als de stoom bij PT-102. Is het kouder, dan heet het verschil de onderkoeling. Zo zie je of het probleem aan de stoomkant zit.',
-        laws: [
-          { kind: 'law', name: 'Verzadigingslijn: bij elke druk hoort één temperatuur [W5]', formula: 'onderkoeling = T_sat(PT-102) − TT-106' },
-          { kind: 'law', name: 'Wet van Dalton: partiële druk [W13]', formula: 'p_stoom = (1 − y)·p_mantel   →   T_cond = T_sat(p_stoom) < T_sat(p_mantel)' },
-          { kind: 'law', name: 'Energiebalans van staand condensaat [W14]', formula: 'ṁ_stoom·c_w·(T_s − T_cond) = Q_poel' },
-        ],
+        what: 'Meet de temperatuur van het condensaat na de condenspot.',
+        see: 'Op het scherm zie je TT-106 en de stoomtemperatuur die bij PT-102 hoort. Normaal zijn ze gelijk. Het verschil heet de onderkoeling.',
         wrong: [
-          'Een paar graden onderkoeling wijst op lucht of andere niet-condenseerbare gassen in de mantel. Ontlucht de mantel, vooral na het opstarten.',
-          'Veel onderkoeling wijst op condensaat dat in de mantel blijft staan. Controleer de condenspot en de condensaatafvoer.',
-          'Geen onderkoeling maar wel een hogere PT-102: kijk naar de proceskant (PDT-104 en FT-103).',
+          'Een paar graden onderkoeling wijst op lucht in de mantel. Ontlucht de mantel, vooral na het opstarten.',
+          'Veel onderkoeling wijst op condensaat dat blijft staan. Controleer de condenspot en de condensaatafvoer.',
+          'Geen onderkoeling maar wel een hogere PT-102: kijk naar de proceskant, naar PDT-104 en FT-103.',
         ],
-        now: ['tt106', 'ts', 'sub', 'pt102'],
+        law: { name: 'Wet van Dalton', text: 'Lucht in de mantel neemt een deel van de druk voor zijn rekening. De stoom zelf staat dan lager, en condenseert kouder dan PT-102 doet verwachten.' },
+        now: ['tt106', 'ts', 'sub'],
       },
       pdt104: {
         tag: 'PDT-104',
         name: 'PDT-104 drukval over E-101',
-        what: 'Meet het drukverschil tussen inlaat en uitlaat van de pijpzijde.',
-        laws: [
-          { kind: 'law', name: 'Darcy-Weisbach [W8]', formula: 'ΔP = n_pass·(f·L/d_eff + K)·ρ·v²/2   →   bij gelijke flow ∝ 1/d_eff⁵' },
-        ],
+        what: 'Meet het drukverschil tussen inlaat en uitlaat van de pijpen.',
+        see: 'Op het scherm zie je de drukval in bar.',
         wrong: [
-          'De drukval stijgt mee met de laagdikte: een goed signaal dat reinigen nodig is.',
-          'Omdat de flow tegelijk zakt, stijgt de drukval minder dan je bij gelijke flow zou verwachten.',
+          'Een stijgende drukval wijst op nauwere pijpen door vervuiling. Plan het reinigen.',
+          'Daalt de drukval samen met FT-103, dan ligt het aan de pomp en niet aan E-101.',
         ],
+        law: { name: 'Darcy-Weisbach', text: 'Een iets nauwere pijp geeft veel meer drukval.' },
         now: ['pdt104', 'ft103', 'delta'],
       },
     },
@@ -3032,25 +3017,24 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     renderInfo();
   }
 
+  /** Zijpaneel schema, VaPro A: gewone taal, de wet bij naam, geen formules (die staan in het lesboek). */
   function renderInfo() {
-    const c = L.components[state.selected];
+    const id = state.selected;
+    const c = L.components[id];
     const p = cur();
-    const laws = c.laws.map((l) => `
-      <div class="wetkaart wetkaart--${l.kind}">
-        <span class="wetkaart__soort">${esc(t('kind.' + l.kind))}</span>
-        <span class="wetkaart__naam">${esc(l.name)}</span>
-        <code class="formule">${esc(l.formula)}</code>
-      </div>`).join('');
+    const n = COMPONENT_LESSONS[id];
     const wrong = c.wrong.map((w) => `<li>${esc(w)}</li>`).join('');
     const now = c.now.map((k) => `<dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd>`).join('');
     $('#info').innerHTML = `
       <h2>${esc(c.name)}</h2>
       <h3>${esc(t('info.what'))}</h3><p>${esc(c.what)}</p>
-      <h3>${esc(t('info.law'))}</h3>${laws}
+      <h3>${esc(t('info.see'))}</h3><p>${esc(c.see)}</p>
+      <dl class="nu" aria-label="${esc(t('info.now', { day: state.day }))}">${now}</dl>
+      <p class="hint">${esc(t('info.now', { day: state.day }))}</p>
       <h3>${esc(t('info.wrong'))}</h3><ul>${wrong}</ul>
-      <h3>${esc(t('info.now', { day: state.day }))}</h3><dl class="nu">${now}</dl>
-      <h3>${esc(t('les.related'))}</h3>
-      <ul class="leslinks">${(COMPONENT_LESSONS[state.selected] || []).map((n) => `<li>${lessonLink(n)}</li>`).join('')}</ul>`;
+      <h3>${esc(t('info.law'))}</h3>
+      <p class="wetzin"><strong>${esc(c.law.name)}.</strong> ${esc(c.law.text)}</p>
+      <p class="info__meer">${lessonLink(n, t('info.more', { n }))}</p>`;
   }
 
   // ------------------------------------------------------------------
@@ -3079,7 +3063,6 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
             <li><span class="staal staal--stroom"></span>${esc(t('pipe.flow', { deff: fmt('deff', p) }))}</li>
             <li><span class="staal staal--schoon"></span>${esc(t('pipe.clean', { di: t('unit.mm', { v: num(dI, 1) }) }))}</li>
           </ul>
-          <p class="pijp__wet">${esc(t('pipe.law', { rf: fmt('rf', p) }))}</p>
           <p class="pijp__les">${lessonLink(3)}</p>
         </div>
       </div>`;
@@ -3248,30 +3231,19 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   }
 
   // ------------------------------------------------------------------
-  // Status, KPI-tegels, bediening
+  // Status en bediening
   // ------------------------------------------------------------------
+  /** Korte statusregel in de simulator; de uitleg staat in het lesboek (H5, H8). */
   function renderStatus(p) {
     const alarm = isSaturated(p);
     $('#status').classList.toggle('status--alarm', alarm);
-    $('#status-label').textContent = t(alarm ? 'status.label.alarm' : 'status.label.ok');
-    $('#status-tekst').textContent = alarm
-      ? t('status.saturated', { tt: fmt('tt101', p), sp: fmt('sp', p) })
-      : t('status.ok', { sp: fmt('sp', p), open: fmt('valve', p) });
-    $('#status-regime').textContent = p.regime === 'CRITICAL' ? t('status.critical')
-      : p.regime === 'SUBCRITICAL' ? t('status.subcritical') : '';
-    $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5);
+    $('#status-label').textContent = alarm
+      ? t('status.label.alarm', { tt: fmt('tt101', p) })
+      : t('status.label.ok', { open: fmt('valve', p) });
+    $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5, t('les.linkShort', { n: alarm ? 8 : 5 }));
     $('#status-storing').textContent = faultSummary();
     $('#dag-uit').textContent = String(state.day);
     $('#sinds').textContent = t('ctrl.sinceCleaning', { days: p.tsc });
-  }
-
-  function renderKpi(p) {
-    const items = [
-      ['pt102', false], ['valve', isSaturated(p)], ['ft103', false],
-      ['pdt104', false], ['q', false], ['tt101', isBelowSp(p)],
-    ];
-    $('#kpi').innerHTML = items.map(([k, alarm]) =>
-      `<div class="kpi__tegel${alarm ? ' is-alarm' : ''}"><span class="kpi__naam">${esc(t('val.' + k))}</span><span class="kpi__waarde">${esc(fmt(k, p))}</span></div>`).join('');
   }
 
   function render() {
@@ -3279,7 +3251,6 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     renderStatus(p);
     if (state.tab === 'schema') renderInfo();
     else if (state.tab === 'simulator') {
-      renderKpi(p);
       updateDcsTags($('#dcs-svg'), p);
       renderPipe(p);
       renderTrends();
@@ -3339,13 +3310,18 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     $('#paneel-simulator').hidden = tab !== 'simulator';
     $('#paneel-lesboek').hidden = tab !== 'lesboek';
     $('#paneel-oefenen').hidden = tab !== 'oefenen';
-    $('#bediening').hidden = tab === 'lesboek' || tab === 'oefenen';
     if (tab === 'lesboek') { stop(); renderLesson(); }
     if (tab === 'oefenen') { stop(); openExercises(); }
     else if (/^#les-/.test(location.hash)) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// zonder history */ }
     }
     render();
+  }
+
+  /** Hoogte van de vaste kop als CSS-variabele, zodat de panelen precies onder de kop passen. */
+  function measureHeader() {
+    const h = $('#kop').getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--kop-h', `${Math.round(h)}px`);
   }
 
   function toggleTheme() {
@@ -3360,10 +3336,10 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   // ------------------------------------------------------------------
   const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
 
-  // Onderdeel van het procesbeeld → hoofdstukken met meer uitleg
+  // Onderdeel van het procesbeeld → hoofdstuk met meer uitleg (link in het zijpaneel)
   const COMPONENT_LESSONS = {
-    'e101-pijpen': [2, 3], 'e101-mantel': [1, 4], p101: [7], tv101: [5], condenspot: [0, 4],
-    tt105: [0, 1], tt101: [8], tic101: [8], pt102: [4, 9], ft103: [7], pdt104: [6], tt106: [9, 4],
+    'e101-pijpen': 3, 'e101-mantel': 4, p101: 7, tv101: 5, condenspot: 4,
+    tt105: 1, tt101: 8, tic101: 8, pt102: 4, ft103: 7, pdt104: 6, tt106: 9,
   };
 
   function lessonLink(n, text) {
@@ -3996,7 +3972,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
           dots: [{ x: v.dag, y: p.tt101 }],
         }]);
         readouts(root, [
-          [t('lab.status'), t(isSaturated(p) ? 'status.label.alarm' : 'status.label.ok')],
+          [t('lab.status'), isSaturated(p) ? t('status.label.alarm', { tt: fmt('tt101', p) }) : t('status.label.ok', { open: fmt('valve', p) })],
           val('valve', p), val('tt101', p), val('pt102', p), [lab.reach, reach],
         ]);
         root.querySelector('.lab__waarden').classList.toggle('is-alarm', isSaturated(p));
@@ -4470,6 +4446,8 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 
     initLessons();
     initFaultMenu();
+    measureHeader();
+    window.addEventListener('resize', measureHeader);
     select(state.selected);
     setTab('schema');
     setDay(0);

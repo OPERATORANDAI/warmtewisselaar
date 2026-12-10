@@ -46,16 +46,45 @@ test('storingen en oefenen: alle samengestelde sleutels bestaan', () => {
   assert.ok(/id="storingen"/.test(template), 'storingsmenu in de simulator');
 });
 
-test('elk klikbaar onderdeel heeft wat, wet (met formule) en storingen', () => {
+test('elk klikbaar onderdeel heeft wat, wat je ziet, wat er misgaat en de wet bij naam', () => {
   const ids = [...app.matchAll(/(?:comp|instrument)\(mode, '([a-z0-9-]+)'/g)].map((m) => m[1]);
   const expected = ['e101-mantel', 'e101-pijpen', 'p101', 'tv101', 'condenspot', 'tt101', 'tic101', 'pt102', 'ft103', 'tt105', 'pdt104', 'tt106'];
   assert.deepEqual([...new Set(ids)].sort(), expected.sort());
   for (const id of expected) {
     const c = nl.components[id];
-    assert.ok(c && c.name && c.what, id);
-    assert.ok(c.laws.length >= 1 && c.laws.every((l) => l.formula && l.name && ['law', 'correlation', 'assumption'].includes(l.kind)), id);
+    assert.ok(c && c.name && c.what && c.see, id);
     assert.ok(c.wrong.length >= 1, id);
+    assert.ok(c.law && c.law.name && c.law.text, `${id}: wet bij naam met een zin`);
+    assert.ok(!('laws' in c), `${id}: geen formulekaarten meer`);
   }
+});
+
+test('zijpaneel schema (VaPro A): geen formules, korte zinnen, link naar het lesboek', () => {
+  // Formules horen in het lesboek (Verdieping). Tekens die op een formule wijzen:
+  const FORMULA = /[=·^√∝→⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃]|\b[A-Za-z]_[a-z]|\[W\d+\]/;
+  for (const [id, c] of Object.entries(nl.components)) {
+    const texts = [c.what, c.see, c.law.name, c.law.text, ...c.wrong];
+    for (const txt of texts) {
+      assert.ok(!FORMULA.test(txt), `${id}: formule in "${txt}"`);
+      for (const zin of txt.split(/(?<=[.!?:])\s+/)) {
+        assert.ok(zin.split(/\s+/).length <= 26, `${id}: zin te lang: "${zin}"`);
+      }
+    }
+    assert.ok(c.what.split(/(?<=[.!?])\s+/).length <= 2, `${id}: "wat het doet" in 1–2 zinnen`);
+  }
+  assert.ok(/info\.more/.test(app) && /COMPONENT_LESSONS\[id\]/.test(app), 'link "Meer in het lesboek, hoofdstuk X"');
+  assert.ok(!/class="formule"[^\n]*c\.law/.test(app), 'renderInfo toont geen formule');
+});
+
+test('vaste kop: titel en tabbladen in de kop, geen tekst of bediening tussen kop en panelen', () => {
+  const head = template.slice(template.indexOf('<header'), template.indexOf('</header>'));
+  assert.ok(/data-i18n="app\.title"/.test(head) && /role="tablist"/.test(head), 'titel en tabbladen samen in de kop');
+  const between = template.slice(template.indexOf('</header>'), template.indexOf('<section id="paneel-schema"'));
+  assert.ok(!/<(p|section|div)\b/.test(between.replace('<main>', '')), 'niets tussen kop en eerste paneel');
+  const sim = template.slice(template.indexOf('<section id="paneel-simulator"'), template.indexOf('<section id="paneel-lesboek"'));
+  assert.ok(/id="bediening"/.test(sim) && /id="dag"/.test(sim), 'tijdschuif hoort bij de simulator');
+  assert.ok(sim.indexOf('id="storingen-vak"') > sim.indexOf('id="trends"'), 'storingen onder de trends');
+  assert.ok(/<details class="kaart storingen" id="storingen-vak">/.test(sim), 'storingen inklapbaar en standaard dicht');
 });
 
 test('plaatshouders worden ingevuld; ontbrekende sleutel is zichtbaar', () => {

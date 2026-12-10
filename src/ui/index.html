@@ -9,51 +9,23 @@
 <body>
 <noscript><p class="noscript" data-i18n="app.noscript"></p></noscript>
 
-<header class="kop">
-  <div class="kop__tekst">
-    <h1 data-i18n="app.title"></h1>
-    <p class="kop__sub" data-i18n="app.subtitle"></p>
-  </div>
+<header class="kop" id="kop">
+  <h1 class="kop__titel" data-i18n="app.title"></h1>
+  <nav class="tabs" role="tablist" data-i18n-aria="tab.list">
+    <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
+    <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
+    <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
+    <button type="button" role="tab" id="tab-oefenen" class="tab" aria-controls="paneel-oefenen" aria-selected="false" data-tab="oefenen" data-i18n="tab.oefenen" tabindex="-1"></button>
+  </nav>
   <button type="button" class="knop knop--klein knop--icoon" id="thema" data-i18n-aria="app.theme" data-i18n-title="app.theme">◐</button>
 </header>
-
-<section class="bediening" id="bediening" aria-labelledby="dag-label">
-  <div class="bediening__rij">
-    <label class="dag" for="dag">
-      <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
-      <output id="dag-uit" class="dag__waarde" for="dag"></output>
-    </label>
-    <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
-    <div class="knoppen">
-      <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
-      <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
-      <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
-    </div>
-  </div>
-  <p class="bediening__sinds" id="sinds"></p>
-  <div class="status" id="status" role="status" aria-live="polite">
-    <span class="status__label" id="status-label"></span>
-    <span class="status__tekst" id="status-tekst"></span>
-    <span class="status__regime" id="status-regime"></span>
-    <span class="status__storing" id="status-storing"></span>
-    <span class="status__les" id="status-les"></span>
-  </div>
-</section>
-
-<nav class="tabs" role="tablist" data-i18n-aria="tab.list">
-  <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
-  <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
-  <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
-  <button type="button" role="tab" id="tab-oefenen" class="tab" aria-controls="paneel-oefenen" aria-selected="false" data-tab="oefenen" data-i18n="tab.oefenen" tabindex="-1"></button>
-</nav>
 
 <main>
   <section id="paneel-schema" class="paneel" role="tabpanel" aria-labelledby="tab-schema">
     <div class="schema-indeling">
-      <div class="kaart kaart--schema">
-        <h2 class="kaart__titel" data-i18n="schema.title"></h2>
-        <p class="hint" data-i18n="schema.hint"></p>
-        <div class="procesvak" id="schema-svg"></div>
+      <div class="kaart kaart--schema" data-i18n-aria="schema.title" role="region">
+        <div class="procesvak procesvak--vul" id="schema-svg"></div>
+        <p class="hint schema__hint" data-i18n="schema.hint"></p>
         <div class="chips" id="chips" role="group" data-i18n-aria="schema.chips"></div>
       </div>
       <aside class="kaart info" id="info" aria-live="polite"></aside>
@@ -61,32 +33,51 @@
   </section>
 
   <section id="paneel-simulator" class="paneel" role="tabpanel" aria-labelledby="tab-simulator" hidden>
-    <section class="kaart storingen" aria-labelledby="storingen-titel">
-      <h2 class="kaart__titel" id="storingen-titel" data-i18n="fault.title"></h2>
-      <p class="hint" data-i18n="fault.hint"></p>
-      <div class="storingen__schuiven" id="storingen"></div>
-    </section>
-    <div class="kpi" id="kpi" data-i18n-aria="sim.kpi"></div>
-    <div class="sim-indeling">
-      <div class="kaart kaart--dcs">
-        <h2 class="kaart__titel" data-i18n="sim.title"></h2>
-        <p class="hint" id="dcs-les"></p>
-        <div class="procesvak procesvak--dcs" id="dcs-svg"></div>
-      </div>
-      <div class="kaart kaart--pijp">
-        <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
-        <div id="pijp"></div>
+    <div class="sim-boven">
+      <section class="kaart simbalk" id="bediening" aria-labelledby="dag-label">
+        <div class="simbalk__rij">
+          <label class="dag" for="dag">
+            <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
+            <output id="dag-uit" class="dag__waarde" for="dag"></output>
+          </label>
+          <input type="range" id="dag" min="0" max="180" step="1" value="0" data-i18n-aria="ctrl.sliderLabel">
+          <span class="simbalk__sinds" id="sinds"></span>
+          <div class="knoppen">
+            <button type="button" class="knop" id="afspelen" data-i18n="ctrl.play"></button>
+            <button type="button" class="knop knop--primair" id="reinigen" data-i18n="ctrl.clean"></button>
+            <button type="button" class="knop" id="opnieuw" data-i18n="ctrl.reset"></button>
+          </div>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="status__label" id="status-label"></span>
+          <span class="status__storing" id="status-storing"></span>
+          <span class="status__les" id="status-les"></span>
+        </div>
+      </section>
+      <div class="sim-indeling">
+        <div class="kaart kaart--dcs">
+          <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="sim.title"></h2><span class="hint" id="dcs-les"></span></div>
+          <div class="procesvak procesvak--vul procesvak--dcs" id="dcs-svg"></div>
+        </div>
+        <div class="kaart kaart--pijp">
+          <h2 class="kaart__titel" data-i18n="pipe.title"></h2>
+          <div id="pijp"></div>
+        </div>
       </div>
     </div>
     <div class="kaart">
-      <h2 class="kaart__titel" data-i18n="sim.trends"></h2>
-      <p class="hint" data-i18n="sim.trendsHint"></p>
+      <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="sim.trends"></h2><span class="hint" data-i18n="sim.trendsHint"></span></div>
       <div class="trends" id="trends"></div>
       <details class="tabelvak">
         <summary data-i18n="sim.table"></summary>
         <div class="tabelscroll" id="tabel"></div>
       </details>
     </div>
+    <details class="kaart storingen" id="storingen-vak">
+      <summary><h2 class="kaart__titel" data-i18n="fault.title"></h2></summary>
+      <p class="hint" data-i18n="fault.hint"></p>
+      <div class="storingen__schuiven" id="storingen"></div>
+    </details>
   </section>
 
   <section id="paneel-lesboek" class="paneel" role="tabpanel" aria-labelledby="tab-lesboek" hidden>
@@ -115,7 +106,7 @@
   </section>
 </main>
 
-<footer class="voet" data-i18n="app.footer"></footer>
+<footer class="voet"><span data-i18n="app.subtitle"></span> · <span data-i18n="app.footer"></span></footer>
 
 <!-- @js -->
 </body>

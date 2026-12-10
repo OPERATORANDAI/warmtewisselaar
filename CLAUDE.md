@@ -10,7 +10,9 @@ Licentie MIT, © 2026 Wouter de Weerd.
 1. **Clean room.** Geen tekst, code of getallen uit eerder werk voor een werkgever.
    Alleen algemene techniek en natuurwetten. Gebruik generieke ISA-tags.
 2. **Natuurwet bij elk onderwerp.** Elk onderwerp in de module wordt expliciet
-   gekoppeld aan de geldende natuurwet en formule. Elke formule staat in
+   gekoppeld aan de geldende natuurwet en formule (besloten 2026-12-10: in het schema-zijpaneel
+   alleen de wet bij naam in gewone taal met een link naar het lesboek; formules alleen in het
+   lesboek, blok Verdieping, en in docs/wetten.md). Elke formule staat in
    `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W16]).
 3. **Taaltabel.** Alle schermtekst komt in een taaltabel, zodat er later een
    Engelse versie kan komen (`src/i18n.js` en, voor het lesboek, `src/i18n-lessen.js`). Het rekenmodel geeft alleen getallen en statuscodes
@@ -144,5 +146,18 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
   is bewust géén keuze: de mantel heeft een ontwerpdruk en een veiligheidsklep (staat in de terugkoppeling).
 - Acties per oorzaak staan één keer in de taaltabel (`cause.<oorzaak>.do`); H9 toont ze via {do_<oorzaak>}.
 - Edge-test: storingen via de schuiven met richtingcontrole, volledige diagnoseronde (7/8), beslissen.
+
+**Opmaak na praktijkreview (2026-12-10, model ongewijzigd)**
+- Vaste kop (sticky): titel, tabbladen en themaknop op één balk, op elk tabblad op exact dezelfde plek.
+  Geen tekst of bediening tussen kop en panelen. De kophoogte wordt gemeten in `--kop-h`.
+- Schema: procesbeeld bovenaan, vult de schermhoogte (`--scherm-h` = 100dvh − kop); de hint staat eronder.
+  Zijpaneel per onderdeel: wat het doet, wat je ziet, wat er misgaat en wat je doet, de wet bij naam
+  (`law: {name, text}`), link "Meer in het lesboek, hoofdstuk X". Geen formules (test in ui.test.js).
+- Simulator: compacte balk (tijdschuif, knoppen, statusregel van één regel met link H5/H8), daaronder
+  DCS-beeld + pijpdoorsnede op schermhoogte, dan de trends, en onderaan "Storingen" (inklapbaar, dicht).
+  Weg uit de simulator: lange statusuitleg (regime, regelreserve), KPI-tegels, formule bij de pijp.
+- Edge-test: kop- en tabpositie vergeleken op alle vier de tabbladen (ook na scrollen) bij
+  1920×1080, 1366×768 en 390×844; procesbeeld, DCS-beeld, tijdschuif en pijp zonder scrollen in beeld.
+  Beeldvullende screenshots `tab-<tabblad>-1366.png`.
 
 **Volgende stap:** nog niet bepaald.
