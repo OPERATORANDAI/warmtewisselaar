@@ -1,6 +1,6 @@
 /*
  * Bouwt de leermodule als één offline HTML-bestand: dist/index.html.
- * Neemt CSS en alle JavaScript (config, model, taaltabel, app) letterlijk op.
+ * Neemt CSS en alle JavaScript (config, model, taaltabel + lesboek, app) letterlijk op.
  * Gebruik: npm run build
  * MIT-licentie, © 2026 Wouter de Weerd.
  */
@@ -11,7 +11,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 
-const SCRIPTS = ['src/config.js', 'src/model.js', 'src/i18n.js', 'src/ui/app.js'];
+const SCRIPTS = ['src/config.js', 'src/model.js', 'src/i18n.js', 'src/i18n-lessen.js', 'src/ui/app.js'];
 
 function inlineScript(file) {
   const code = read(file);

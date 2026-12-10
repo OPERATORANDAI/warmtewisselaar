@@ -15,8 +15,9 @@ Het eindproduct wordt één offline HTML-bestand. Een Engelse versie is voorzien
 
 ## Status
 
-Het rekenmodel en de offline leermodule zijn klaar. Open `dist/index.html` in een browser;
-er is geen internet of installatie nodig.
+Het rekenmodel en de offline leermodule zijn klaar: een schema, een simulator en een lesboek
+met 10 hoofdstukken (VaPro A, met verdieping voor VaPro B). Open `dist/index.html` in een
+browser; er is geen internet of installatie nodig.
 
 ![Simulator op dag 150](docs/screenshots/simulator-dag150.png)
 
@@ -38,6 +39,7 @@ npm run screenshots  # Edge headless: consolecontrole + screenshots in docs/scre
 | `dist/index.html` | de leermodule: één offline bestand |
 | `src/model.js` | rekenmodel (SI-eenheden, geen schermtekst) |
 | `src/i18n.js` | taaltabel: alle schermtekst |
+| `src/i18n-lessen.js` | taaltabel: het lesboek |
 | `src/ui/` | sjabloon, stijl en app |
 | `src/config.js` | demogetallen (zelf gekozen) |
 | `test/` | tests met `node:test` |

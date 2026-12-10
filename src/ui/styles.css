@@ -356,3 +356,157 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   .pijp { grid-template-columns: 1fr; justify-items: center; }
   .pijp svg { max-width: 180px; }
 }
+
+/* ---- Links naar het lesboek ---- */
+.bediening[hidden] { display: none; }
+.leslink { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.leslink:hover { color: var(--accent-rand); }
+.leslinks { list-style: none; padding: 0 !important; }
+.leslinks li::before { content: "→ "; color: var(--tekst-zacht); }
+.status__les { font-size: 0.875rem; }
+.trend__voet { font-size: 0.75rem; text-align: right; padding: 0 0 4px; }
+.pijp__les { margin: 6px 0 0; font-size: 0.85rem; }
+
+/* ---- Lesboek: indeling ---- */
+.les-indeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte); align-items: start; }
+@media (min-width: 1000px) {
+  .les-indeling { grid-template-columns: 270px minmax(0, 1fr); }
+  .lessel { display: none !important; }
+  .lesnav { position: sticky; top: var(--ruimte); }
+}
+@media (max-width: 999px) { .lesnav { display: none; } }
+.les-indeling > .kaart { margin-bottom: 0; }
+.lesnav ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.lesnav li + li { margin-top: 2px; }
+.lesnav a {
+  display: block; padding: 6px 8px; border-radius: var(--radius); color: var(--tekst); text-decoration: none; font-size: 0.9rem;
+  border-left: var(--rand-dik) solid transparent;
+}
+.lesnav a:hover { background: var(--vlak-diep); }
+.lesnav a[aria-current='page'] { background: var(--accent-zacht); border-left-color: var(--accent); font-weight: 600; }
+.lessel { display: grid; gap: 4px; min-width: 0; }
+.lessel__label { font-size: 0.875rem; color: var(--tekst-zacht); }
+.lessel select {
+  font: inherit; color: var(--tekst); background: var(--vlak); border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius); padding: 8px 10px; min-height: 44px; width: 100%; min-width: 0;
+}
+
+/* ---- Lesboek: tekst ---- */
+.les { line-height: 1.55; }
+.les p, .les ul { max-width: 72ch; }
+.les p { margin: 0 0 10px; }
+.les ul { margin: 0 0 10px; padding-left: 1.3em; }
+.les li + li { margin-top: 4px; }
+.les__kicker { color: var(--tekst-zacht); font-size: 0.875rem; font-weight: 600; margin: 0 0 2px !important; text-transform: uppercase; letter-spacing: 0.04em; }
+.les__titel { font-size: 1.45rem; margin-bottom: 10px; }
+.les__wet { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.les__ref { color: var(--tekst-zacht); font-size: 0.85rem; }
+.les__deel { margin-top: 22px; }
+.les__deel > h3, .verdieping h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.vergelijk {
+  max-width: 72ch; margin: 4px 0 12px; padding: 10px 12px; border-radius: var(--radius);
+  background: var(--accent-zacht); border-left: var(--rand-dik) solid var(--accent);
+}
+.vergelijk__kop { display: block; font-size: 0.8rem; font-weight: 700; color: var(--accent-rand); margin-bottom: 2px; }
+.vergelijk p { margin: 0; }
+.regelkader {
+  max-width: 72ch; padding: 10px 12px; border-radius: var(--radius); font-weight: 600;
+  background: var(--wet-zacht); border: var(--rand) solid var(--wet); color: var(--tekst);
+}
+.regelkader__kop { display: block; font-size: 0.8rem; font-weight: 700; color: var(--wet); margin-bottom: 2px; }
+.lestabel { border-collapse: collapse; font-size: 0.9rem; margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+.lestabel caption { text-align: left; color: var(--tekst-zacht); padding: 4px 0; font-size: 0.85rem; }
+.lestabel th, .lestabel td { padding: 6px 10px; border-bottom: var(--rand) solid var(--vlak-rand); text-align: center; }
+.lestabel th[scope='row'], .lestabel thead th:first-child { text-align: left; font-weight: 600; }
+.lestabel thead th { color: var(--tekst-zacht); font-size: 0.8rem; }
+
+/* ---- Lesboek: mini-interactie ---- */
+.lab { background: var(--vlak-diep); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 12px var(--ruimte) var(--ruimte); }
+.lab__intro { color: var(--tekst); }
+.lab__bediening { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; margin-bottom: 10px; }
+.labschuif { display: grid; gap: 2px; }
+.labschuif__kop { display: flex; justify-content: space-between; gap: 8px; font-size: 0.875rem; color: var(--tekst-zacht); }
+.labschuif output { font-weight: 700; color: var(--tekst); font-variant-numeric: tabular-nums; }
+.labschuif input { width: 100%; accent-color: var(--accent); height: 32px; }
+.lab__uit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.lab__plots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.lab__waarden {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px;
+  background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 8px 12px; margin: 0;
+}
+.lab__waarden > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.lab__waarden dt { color: var(--tekst-zacht); font-size: 0.9rem; }
+.lab__waarden dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lab__waarden.is-alarm { border-color: var(--alarm); background: var(--alarm-vlak); }
+.lab .procesvak { background: var(--vlak); border-radius: var(--radius); margin-bottom: 10px; }
+.mini { display: block; width: 100%; max-width: 720px; height: auto; background: var(--vlak); border-radius: var(--radius); border: var(--rand) solid var(--vlak-rand); }
+.mini text { fill: var(--tekst-zacht); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini .as-label { fill: var(--tekst-zacht); font-size: 12px; font-weight: 600; }
+.mini .as, .mini .raster { stroke: var(--vlak-rand); stroke-width: 1; }
+.mini .lijn { fill: none; stroke: var(--meet); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mini .lijn--2 { stroke: var(--tekst-zacht); stroke-dasharray: 5 4; stroke-width: 1.5; }
+.mini .lijn--3 { stroke: var(--schema-pitch); }
+.mini .lijn-tekst, .mini .punt-tekst { fill: var(--tekst); font-weight: 600; }
+.mini .ref { stroke: var(--tekst-zacht); stroke-width: 1; stroke-dasharray: 4 3; }
+.mini .ref-tekst { fill: var(--tekst-zacht); }
+.mini .cursor { stroke: var(--tekst); stroke-width: 1; stroke-dasharray: 2 2; }
+.mini .punt { fill: var(--meet); stroke: var(--vlak); stroke-width: 2; }
+.mini .punt--open { fill: var(--vlak); stroke: var(--meet); stroke-width: 2; }
+.mini .band { fill: var(--alarm-vlak); }
+.mini .band-tekst { fill: var(--alarm); font-weight: 700; }
+.mini .zone1 { fill: var(--accent-zacht); opacity: 0.7; }
+.mini .zone2 { fill: var(--vlak-diep); }
+.mini .zone1-tekst, .mini .zone2-tekst { fill: var(--tekst-zacht); font-weight: 700; }
+.mini--balk { margin-bottom: 8px; }
+.balk__max { fill: var(--vlak-diep); }
+.r-outside { fill: var(--schema-damp); background: var(--schema-damp); }
+.r-foulingOutside { fill: var(--aanname); background: var(--aanname); }
+.r-wall { fill: var(--schema-lijn); background: var(--schema-lijn); }
+.r-foulingInside { fill: var(--schema-pitch); background: var(--schema-pitch); }
+.r-inside { fill: var(--schema-vloeistof); background: var(--schema-vloeistof); }
+.balk__legenda { margin-bottom: 10px; }
+.balk__legenda li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; }
+.balk__waarde { font-variant-numeric: tabular-nums; color: var(--tekst-zacht); text-align: right; }
+.vinger .lestabel { background: var(--vlak); width: 100%; }
+.vinger tr.is-raak td:last-child { color: var(--wet); font-weight: 700; }
+.vinger__oordeel { font-weight: 700; margin: 4px 0 2px !important; }
+
+/* ---- Lesboek: toetsvragen ---- */
+.vraag { border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 10px 12px 12px; margin: 0 0 12px; max-width: 72ch; }
+.vraag legend { padding: 0 4px; font-weight: 600; }
+.vraag__nr { color: var(--tekst-zacht); font-weight: 700; margin-right: 4px; }
+.optie { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; min-height: 40px; }
+.optie:hover { background: var(--vlak-diep); }
+.optie input { margin-top: 4px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.optie.is-juist { background: var(--wet-zacht); }
+.optie.is-juist span::after { content: " ✓"; color: var(--wet); font-weight: 700; }
+.optie.is-fout { background: var(--alarm-vlak); }
+.optie.is-fout span::after { content: " ✗"; color: var(--alarm); font-weight: 700; }
+.terug { margin: 8px 0 0 !important; padding: 8px 10px; border-radius: var(--radius); background: var(--vlak-diep); }
+.terug.is-goed .terug__oordeel { color: var(--wet); }
+.terug.is-fout .terug__oordeel { color: var(--alarm); }
+
+/* ---- Lesboek: verdieping ---- */
+.verdieping { margin-top: 24px; border: var(--rand) solid var(--aanname); border-radius: var(--radius); background: var(--vlak); }
+.verdieping > summary {
+  cursor: pointer; padding: 12px var(--ruimte); font-weight: 700; color: var(--aanname); min-height: 44px;
+  background: var(--aanname-zacht); border-radius: var(--radius);
+}
+.verdieping[open] > summary { border-radius: var(--radius) var(--radius) 0 0; }
+.verdieping__inhoud { padding: 4px var(--ruimte) var(--ruimte); }
+.verdieping .formule { max-width: 72ch; margin: 4px 0 12px; }
+.reken {
+  font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace; font-size: 0.85rem; line-height: 1.6;
+  background: var(--vlak-diep); border-left: var(--rand-dik) solid var(--aanname); border-radius: var(--radius);
+  padding: 8px 12px; margin: 4px 0 12px; overflow-x: auto; white-space: pre; max-width: 100%;
+}
+.lesvolg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 24px; padding-top: 12px; border-top: var(--rand) solid var(--vlak-rand); }
+.lesvolg .knop { text-decoration: none; display: inline-flex; align-items: center; }
+.lesvolg a.knop { color: inherit; }
+.lesvolg a.knop--primair { color: var(--tekst-omgekeerd); }
+@media (max-width: 699px) {
+  .les__titel { font-size: 1.2rem; }
+  .reken { white-space: pre-wrap; word-break: break-word; }
+  .lesvolg { justify-content: stretch; }
+  .lesvolg > * { flex: 1 1 100%; justify-content: center; }
+}

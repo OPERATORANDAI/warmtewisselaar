@@ -13,7 +13,7 @@ Licentie MIT, © 2026 Wouter de Weerd.
    gekoppeld aan de geldende natuurwet en formule. Elke formule staat in
    `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W12]).
 3. **Taaltabel.** Alle schermtekst komt in een taaltabel, zodat er later een
-   Engelse versie kan komen. Het rekenmodel geeft alleen getallen en statuscodes
+   Engelse versie kan komen (`src/i18n.js` en, voor het lesboek, `src/i18n-lessen.js`). Het rekenmodel geeft alleen getallen en statuscodes
    terug (bijv. `VALVE_SATURATED`), nooit tekst.
 4. **Huisstijl.** Gebruik alleen de CSS-variabelen uit `$HOME\vetzuurkolom`.
    **Vraag eerst toestemming voordat je buiten deze projectmap leest.**
@@ -58,9 +58,10 @@ Licentie MIT, © 2026 Wouter de Weerd.
 src/model.js      rekenmodel (puur, geen DOM)
 src/config.js     demogetallen
 src/i18n.js       taaltabel (alle schermtekst)
+src/i18n-lessen.js  taaltabel deel 2: het lesboek (hoofdstuk 0–9), per taal
 src/ui/           sjabloon, stijl en app van de leermodule
 dist/index.html   gebouwde offline leermodule (npm run build; test controleert actualiteit)
-test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui
+test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui, lessen
 scripts/build.js  bouwt dist/index.html
 scripts/screenshots.js  Edge headless: consolefouten + screenshots (docs/screenshots/)
 scripts/trend.js  tabel van het verloop over de demo-tijdas (npm run trend)
@@ -99,5 +100,20 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron
 - `npm run screenshots`: Edge headless via het DevTools-protocol. Faalt bij consolefouten.
   Screenshots staan in `docs/screenshots/`.
 - ISA-tags (E-101, TT-101, …) staan als vaste namen in de code en worden niet vertaald.
+
+**Stap 3 — lesboek (afgerond 2026-12-10)**
+- Tabblad Lesboek met hoofdstuk 0–9. Doelgroep VaPro A, met uitloop naar VaPro B.
+- Opbouw per hoofdstuk: wat je ziet, wat er gebeurt, de wet erachter (in gewone taal, met hoogstens
+  één eenvoudige formule in "In het kort"), wat je doet, een mini-interactie met het rekenmodel,
+  twee toetsvragen, en een inklapbaar blok "Verdieping (VaPro B)" met formules, eenheden,
+  een rekenvoorbeeld en één extra toetsvraag.
+- Getallen in de lestekst zijn plaatshouders ({pt150}, {day100}, …), ingevuld door `lessonVars()`
+  in app.js uit het model. Zo blijven tekst en simulator gelijk als de config verandert.
+- Links naar het lesboek staan bij elk onderdeel in het schema, onder elke trend, bij de
+  pijpdoorsnede, bij het DCS-beeld (H9) en in de statusbalk (H5 of H8). Adres: `#les-N`.
+- `test/lessen.test.js` controleert de opbouw, dat de basistekst geen formuleblokken heeft,
+  de wet-verwijzingen, de plaatshouders, de toetsvragen en de zinslengte.
+- De tabel "andere oorzaken" in H9 (lucht in de mantel, condensaat in de mantel, versleten
+  waaier) is kwalitatief. Die oorzaken zitten niet in het model, en de les zegt dat ook.
 
 **Volgende stap:** nog niet bepaald.

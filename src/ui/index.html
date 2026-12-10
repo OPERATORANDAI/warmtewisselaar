@@ -17,7 +17,7 @@
   <button type="button" class="knop knop--klein knop--icoon" id="thema" data-i18n-aria="app.theme" data-i18n-title="app.theme">◐</button>
 </header>
 
-<section class="bediening" aria-labelledby="dag-label">
+<section class="bediening" id="bediening" aria-labelledby="dag-label">
   <div class="bediening__rij">
     <label class="dag" for="dag">
       <span id="dag-label" class="dag__label" data-i18n="ctrl.day"></span>
@@ -35,12 +35,14 @@
     <span class="status__label" id="status-label"></span>
     <span class="status__tekst" id="status-tekst"></span>
     <span class="status__regime" id="status-regime"></span>
+    <span class="status__les" id="status-les"></span>
   </div>
 </section>
 
 <nav class="tabs" role="tablist" data-i18n-aria="tab.list">
   <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
   <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
+  <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
 </nav>
 
 <main>
@@ -61,6 +63,7 @@
     <div class="sim-indeling">
       <div class="kaart kaart--dcs">
         <h2 class="kaart__titel" data-i18n="sim.title"></h2>
+        <p class="hint" id="dcs-les"></p>
         <div class="procesvak procesvak--dcs" id="dcs-svg"></div>
       </div>
       <div class="kaart kaart--pijp">
@@ -76,6 +79,20 @@
         <summary data-i18n="sim.table"></summary>
         <div class="tabelscroll" id="tabel"></div>
       </details>
+    </div>
+  </section>
+
+  <section id="paneel-lesboek" class="paneel" role="tabpanel" aria-labelledby="tab-lesboek" hidden>
+    <div class="les-indeling">
+      <nav class="kaart lesnav" data-i18n-aria="les.nav">
+        <h2 class="kaart__titel" data-i18n="les.nav"></h2>
+        <ol id="lesnav"></ol>
+      </nav>
+      <label class="lessel">
+        <span class="lessel__label" data-i18n="les.select"></span>
+        <select id="lessel"></select>
+      </label>
+      <article class="kaart les" id="les" aria-live="polite"></article>
     </div>
   </section>
 </main>

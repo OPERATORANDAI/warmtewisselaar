@@ -1,6 +1,7 @@
 /*
  * Leermodule warmtewisselaar E-101 — gebruikersinterface.
- * Alle zichtbare tekst komt uit de taaltabel (src/i18n.js) via t().
+ * Alle zichtbare tekst komt uit de taaltabel: src/i18n.js via t(), en het
+ * lesboek uit src/i18n-lessen.js.
  * Rekenwerk: uitsluitend via HXModel (src/model.js) met HXConfig (src/config.js).
  * MIT-licentie, © 2026 Wouter de Weerd.
  */
@@ -11,6 +12,7 @@
   const CFG = window.HXConfig;
   const I18N = window.HXI18n;
   const L = I18N.get('nl');
+  const LESSONS = window.HXLessons.get('nl');
   const t = (key, vars) => I18N.t(L, key, vars);
 
   const DAY = M.constants.DAY_SECONDS;
@@ -21,6 +23,7 @@
     day: 0,
     cleanings: [],
     tab: 'schema',
+    lesson: 0,
     selected: 'e101-pijpen',
     series: [],
     timer: null,
@@ -63,12 +66,9 @@
     return day - last;
   }
 
-  function computeSeries() {
-    const out = [];
-    for (let day = 0; day <= MAX_DAY; day++) {
-      const tsc = daysSinceCleaning(day);
-      const s = M.solveSteadyState(CFG, { time: tsc * DAY });
-      out.push({
+  /** Modelresultaat (SI) → weergavewaarden van één dag. */
+  function toPoint(s, day, tsc) {
+    return {
         day, tsc,
         control: s.control, regime: s.valveRegime,
         pt102: M.units.paToBar(s.shellPressure),
@@ -86,7 +86,14 @@
         deff: s.effectiveDiameter * 1000,
         u: s.U, hin: s.hInside, velocity: s.velocity,
         pump: M.units.paToBar(s.pumpPressure),
-      });
+    };
+  }
+
+  function computeSeries() {
+    const out = [];
+    for (let day = 0; day <= MAX_DAY; day++) {
+      const tsc = daysSinceCleaning(day);
+      out.push(toPoint(M.solveSteadyState(CFG, { time: tsc * DAY }), day, tsc));
     }
     state.series = out;
   }
@@ -194,7 +201,7 @@
   ${instrument(mode, 'tt105', 372, 355, 'TT', '105', [352, 355, 320, 355])}
   ${instrument(mode, 'pdt104', 250, 220, 'PDT', '104', null)}
 
-  ${mode === 'dcs' ? [
+  ${mode !== 'schema' ? [
     tag('tt101', 130, 36, 76), tag('tic101', 330, -26, 190), tag('pt102', 334, 108, 82),
     tag('tv101', 556, 100, 88), tag('ft103', 126, 340, 82), tag('tt105', 396, 345, 78),
     tag('pdt104', 162, 210, 66), tag('q', 386, 312, 90), tag('trap', 636, 362, 84),
@@ -202,9 +209,9 @@
 </svg>`;
   }
 
-  function updateDcsTags(p) {
+  function updateDcsTags(root, p) {
     const set = (id, text, alarm) => {
-      const g = document.querySelector(`#dcs-svg [data-tag="${id}"]`);
+      const g = root.querySelector(`[data-tag="${id}"]`);
       if (!g) return;
       g.querySelector('text').textContent = text;
       g.classList.toggle('is-alarm', !!alarm);
@@ -252,7 +259,9 @@
       <h3>${esc(t('info.what'))}</h3><p>${esc(c.what)}</p>
       <h3>${esc(t('info.law'))}</h3>${laws}
       <h3>${esc(t('info.wrong'))}</h3><ul>${wrong}</ul>
-      <h3>${esc(t('info.now', { day: state.day }))}</h3><dl class="nu">${now}</dl>`;
+      <h3>${esc(t('info.now', { day: state.day }))}</h3><dl class="nu">${now}</dl>
+      <h3>${esc(t('les.related'))}</h3>
+      <ul class="leslinks">${(COMPONENT_LESSONS[state.selected] || []).map((n) => `<li>${lessonLink(n)}</li>`).join('')}</ul>`;
   }
 
   // ------------------------------------------------------------------
@@ -282,6 +291,7 @@
             <li><span class="staal staal--schoon"></span>${esc(t('pipe.clean', { di: t('unit.mm', { v: num(dI, 1) }) }))}</li>
           </ul>
           <p class="pijp__wet">${esc(t('pipe.law', { rf: fmt('rf', p) }))}</p>
+          <p class="pijp__les">${lessonLink(3)}</p>
         </div>
       </div>`;
   }
@@ -305,13 +315,13 @@
   }
 
   const TRENDS = [
-    { key: 'pt102', title: 'trend.pt102', range: () => [0, 10], refs: () => [{ v: CFG.steamSide.headerPressure / 1e5, label: 'trend.header' }] },
-    { key: 'valve', title: 'trend.valve', range: () => [0, 100], bandLabel: true },
-    { key: 'ft103', title: 'trend.ft103', range: (v) => [0, Math.max(...v) * 1.08] },
-    { key: 'pdt104', title: 'trend.pdt104', range: (v) => [0, Math.max(...v) * 1.12] },
-    { key: 'q', title: 'trend.q', range: (v) => [0, Math.max(...v) * 1.08] },
+    { key: 'pt102', les: 4, title: 'trend.pt102', range: () => [0, 10], refs: () => [{ v: CFG.steamSide.headerPressure / 1e5, label: 'trend.header' }] },
+    { key: 'valve', les: 5, title: 'trend.valve', range: () => [0, 100], bandLabel: true },
+    { key: 'ft103', les: 7, title: 'trend.ft103', range: (v) => [0, Math.max(...v) * 1.08] },
+    { key: 'pdt104', les: 6, title: 'trend.pdt104', range: (v) => [0, Math.max(...v) * 1.12] },
+    { key: 'q', les: 1, title: 'trend.q', range: (v) => [0, Math.max(...v) * 1.08] },
     {
-      key: 'tt101', title: 'trend.tt101', bandLabel: true,
+      key: 'tt101', les: 8, title: 'trend.tt101', bandLabel: true,
       range: (v) => { const sp = state.series[0].sp; return [Math.min(sp - 3, Math.min(...v) - 0.5), sp + 1]; },
       refs: () => [{ v: state.series[0].sp, label: 'trend.setpoint' }],
     },
@@ -381,6 +391,7 @@
       <figure class="trend" data-trend="${def.key}" style="margin:0">
         <figcaption class="trend__kop"><span class="trend__titel">${esc(t(def.title))}</span><span class="trend__waarde"></span></figcaption>
         <div class="trend__plot"></div>
+        <div class="trend__voet">${lessonLink(def.les, t('les.linkShort', { n: def.les }))}</div>
         <div class="tip" hidden></div>
       </figure>`).join('');
     host.querySelectorAll('.trend').forEach((card) => {
@@ -413,7 +424,10 @@
         const line = card.querySelector('.zweef');
         if (line) line.setAttribute('visibility', 'hidden');
       });
-      card.addEventListener('click', (ev) => { if (card.querySelector('svg')) setDay(dayAt(ev)); });
+      card.addEventListener('click', (ev) => {
+        if (ev.target.closest('a')) return;
+        if (card.querySelector('svg')) setDay(dayAt(ev));
+      });
     });
   }
 
@@ -455,6 +469,7 @@
       : t('status.ok', { sp: fmt('sp', p), open: fmt('valve', p) });
     $('#status-regime').textContent = p.regime === 'CRITICAL' ? t('status.critical')
       : p.regime === 'SUBCRITICAL' ? t('status.subcritical') : '';
+    $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5);
     $('#dag-uit').textContent = String(state.day);
     $('#sinds').textContent = t('ctrl.sinceCleaning', { days: p.tsc });
   }
@@ -472,9 +487,9 @@
     const p = cur();
     renderStatus(p);
     if (state.tab === 'schema') renderInfo();
-    else {
+    else if (state.tab === 'simulator') {
       renderKpi(p);
-      updateDcsTags(p);
+      updateDcsTags($('#dcs-svg'), p);
       renderPipe(p);
       renderTrends();
     }
@@ -531,6 +546,12 @@
     });
     $('#paneel-schema').hidden = tab !== 'schema';
     $('#paneel-simulator').hidden = tab !== 'simulator';
+    $('#paneel-lesboek').hidden = tab !== 'lesboek';
+    $('#bediening').hidden = tab === 'lesboek';
+    if (tab === 'lesboek') { stop(); renderLesson(); }
+    else if (/^#les-/.test(location.hash)) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// zonder history */ }
+    }
     render();
   }
 
@@ -540,6 +561,653 @@
       || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'donker' : 'licht');
     root.dataset.thema = current === 'donker' ? 'licht' : 'donker';
   }
+
+  // ------------------------------------------------------------------
+  // Lesboek: hoofdstukken uit src/i18n-lessen.js, getallen uit het model
+  // ------------------------------------------------------------------
+  const TABS = ['schema', 'simulator', 'lesboek'];
+
+  // Onderdeel van het procesbeeld → hoofdstukken met meer uitleg
+  const COMPONENT_LESSONS = {
+    'e101-pijpen': [2, 3], 'e101-mantel': [1, 4], p101: [7], tv101: [5], condenspot: [0, 4],
+    tt105: [0, 1], tt101: [8], tic101: [8], pt102: [4, 9], ft103: [7], pdt104: [6],
+  };
+
+  function lessonLink(n, text) {
+    const full = t('les.link', { n, title: LESSONS[n].title });
+    return `<a class="leslink" href="#les-${n}" data-les="${n}" title="${esc(full)}">${esc(text || full)}</a>`;
+  }
+
+  // Verloop zonder reinigingen (dag 0..MAX): de vaste basis van alle lesvoorbeelden
+  let BASE = null;
+  function base() {
+    if (!BASE) {
+      BASE = [];
+      for (let d = 0; d <= MAX_DAY; d++) {
+        const s = M.solveSteadyState(CFG, { time: d * DAY });
+        BASE.push({ s, p: toPoint(s, d, d) });
+      }
+    }
+    return BASE;
+  }
+
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  function sci(v, d) {
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    return `${num(v / Math.pow(10, e), d)}·10${String(e).split('').map((c) => SUP[c]).join('')}`;
+  }
+  const u = (k, v, d) => t('unit.' + k, { v: num(v, d) });
+  const rfx = (v) => t('unit.m2KW', { v: num(v * 1000, 2) + '·10⁻³' });
+
+  /** Alle {plaatshouders} van het lesboek, opgemaakt met eenheid. Eén keer berekend. */
+  let VARS = null;
+  function lessonVars() {
+    if (VARS) return VARS;
+    const B = base();
+    const S = (d) => B[d].s, P = (d) => B[d].p;
+    const s0 = S(0), s150 = S(150), p0 = P(0), p150 = P(150);
+    const C = M.units.kToC;
+    const ex = CFG.exchanger, fl = CFG.process;
+    const header = CFG.steamSide.headerPressure;
+    const xk = CFG.valve.criticalPressureDropRatio;
+    const rfInf = CFG.fouling.asymptoticResistance;
+    const tauS = CFG.fouling.timeConstant, tauD = tauS / DAY;
+    const lam = CFG.fouling.depositConductivity;
+    const di = M.innerDiameter(ex);
+    const pts = B.map((b) => b.p);
+    const daySub = pts.findIndex((p) => p.regime === 'SUBCRITICAL');
+    const day100 = pts.findIndex(isSaturated);
+    const cap = (s) => M.valveFlow(1, header, s.shellPressure, CFG.valve).massFlow;
+    const rtot0 = 1 / s0.U, rtot150 = 1 / s150.U;
+    const rdep150 = s150.resistances.foulingInside;
+    const dpSame = M.exchangerPressureDrop(s0.flow, CFG, s150.effectiveDiameter).total;
+    const r1atm = M.latentHeat(373.15);
+    const tsH = M.saturationTemperature(header);
+    const ccT = 1 / (1 / 373.15 - (Math.log(header / 101325) * M.constants.R_STEAM) / r1atm);
+    const mcp = (s) => s.massFlow * fl.heatCapacity;
+    const ntu = (s) => s.UA / mcp(s);
+    const tsReq = (s) => { const e = Math.exp(-ntu(s)); return (s.setpoint - s.inletTemperature * e) / (1 - e); };
+    const rfTau = M.foulingResistance(tauS, rfInf, tauS);
+    const deffTau = M.effectiveDiameter(rfTau, lam, di);
+    const pumpMax = fl.density * M.constants.G * CFG.pump.shutoffHead;
+    const pipe0 = CFG.piping.resistance * s0.flow * s0.flow;
+    const share = s0.exchangerPressureDrop / s0.pumpPressure;
+    const ratio = di / s150.effectiveDiameter;
+    const sharePct = (s, r) => u('pct', r * s.U * 100, 0);
+    VARS = {
+      tin: u('degC', C(fl.inletTemperature), 0), sp: u('degC', C(fl.setpoint), 0), cp: u('JkgK', fl.heatCapacity, 0),
+      n: String(ex.tubeCount), area: u('m2', s0.area, 1), len: u('m', ex.length, 0), di: u('mm', di * 1000, 0), diM: u('m', di, 3),
+      header: u('bar', header / 1e5, 0), headerNum: num(header / 1e5, 0),
+      ptCrit: u('bar', ((1 - xk) * header) / 1e5, 2), tsHeader: u('degC', C(tsH), 1),
+      pt0: fmt('pt102', p0), pt30: fmt('pt102', P(30)), pt60: fmt('pt102', P(60)), pt90: fmt('pt102', P(90)),
+      pt150: fmt('pt102', p150), pt0num: num(p0.pt102, 2),
+      ts0: fmt('ts', p0), ts150: fmt('ts', p150), tt150: fmt('tt101', p150),
+      valve0: fmt('valve', p0), valve90: fmt('valve', P(90)), valve120: fmt('valve', P(120)), valve150: fmt('valve', p150),
+      valveMin: u('pct', Math.min(...pts.slice(0, Math.max(1, daySub)).map((p) => p.valve)), 1),
+      daySub: String(daySub), day100: String(day100),
+      steam0: fmt('steam', p0), steam150: fmt('steam', p150),
+      cap0: u('kgh', cap(s0) * 3600, 0), cap150: u('kgh', cap(s150) * 3600, 0),
+      ft0: fmt('ft103', p0), ft150: fmt('ft103', p150), ftDrop: u('pct', (1 - p150.ft103 / p0.ft103) * 100, 0),
+      pdt0: fmt('pdt104', p0), pdt150: fmt('pdt104', p150), pdtSame150: u('barDiff', dpSame / 1e5, 2),
+      pdtFactorSame: u('x', dpSame / s0.exchangerPressureDrop, 1), pdtFactorSameNum: num(dpSame / s0.exchangerPressureDrop, 1),
+      q0: fmt('q', p0), q150: fmt('q', p150), qDrop: u('pct', (1 - p150.q / p0.q) * 100, 0), q150x2: u('kW', 2 * p150.q, 0),
+      u0: fmt('u', p0), u150: fmt('u', p150), u0num: num(s0.U, 0), u150num: num(s150.U, 0),
+      uPlus1: u('Wm2K', 1 / (rtot0 + 1e-3), 0), uMinus: u('Wm2K', s0.U - 1000, 0), rtotPlus1: rfx(rtot0 + 1e-3),
+      rtot0: rfx(rtot0), rtot150: rfx(rtot150), rdep150: rfx(rdep150), rf150: fmt('rf', p150),
+      shareIn0: sharePct(s0, s0.resistances.inside), shareDep150: sharePct(s150, rdep150),
+      hin0: fmt('hin', p0), hin150: fmt('hin', p150),
+      rfInf: rfx(rfInf), tau: u('days', tauD, 0), rate0: t('unit.perDay', { v: sci(rfInf / tauD, 2) }),
+      rfTau: rfx(rfTau), deffTau: u('mm', deffTau * 1000, 1), deltaTau: u('mm', ((di - deffTau) / 2) * 1000, 2),
+      lambdaDep: t('unit.WmK', { v: num(lam, 1) }),
+      delta150: fmt('delta', p150), deff150: fmt('deff', p150),
+      dRatio: num(ratio, 3), dRatio5: num(Math.pow(ratio, 5), 2), narrowPct: u('pct', (1 - 1 / ratio) * 100, 0),
+      m0: u('kgs', s0.massFlow, 1), m150: u('kgs', s150.massFlow, 1),
+      lmtd0: u('K', s0.lmtd, 1), lmtd150: u('K', s150.lmtd, 1),
+      dT1_0: u('K', s0.steamTemperature - s0.inletTemperature, 1), dT2_0: u('K', s0.steamTemperature - s0.outletTemperature, 1),
+      ua0: u('kWK', s0.UA / 1000, 1), ua150: u('kWK', s150.UA / 1000, 1),
+      mcp0: u('kWK', mcp(s0) / 1000, 1), mcp150: u('kWK', mcp(s150) / 1000, 1),
+      ntu0: num(ntu(s0), 3), ntu150: num(ntu(s150), 3),
+      tsReq0: u('degC', C(tsReq(s0)), 1), tsReq150: u('degC', C(tsReq(s150)), 1),
+      r0: u('kJkg', s0.latentHeat / 1000, 0), r150: u('kJkg', s150.latentHeat / 1000, 0),
+      r1atm: u('kJkg', r1atm / 1000, 0), r1atmJ: u('Jkg', r1atm, 0), r1atmNum: num(r1atm, 0),
+      rHeader: u('kJkg', M.latentHeatAtPressure(header) / 1000, 0),
+      ccT10: u('degC', C(ccT), 1), ccErr: u('K', Math.abs(ccT - tsH), 1),
+      kvMax: u('m3h', CFG.valve.kvMax, 0), xk: num(xk, 2),
+      x0: num(s0.valvePressureDropRatio, 2), x150: num(s150.valvePressureDropRatio, 3),
+      pCrit8: u('bar', (1 - xk) * 8, 1), pCrit8wrong: u('bar', xk * 8, 1),
+      h0: u('m', CFG.pump.shutoffHead, 0), h0num: num(CFG.pump.shutoffHead, 0), qmax: u('m3h', CFG.pump.maxFlow * 3600, 0),
+      kpipe: t('unit.kpipe', { v: sci(CFG.piping.resistance, 1) }),
+      pump0: fmt('pump', p0), pump150: fmt('pump', p150), pumpMax: u('barDiff', pumpMax / 1e5, 2),
+      pipe0: u('barDiff', pipe0 / 1e5, 2), share65: u('pct', share * 100, 0), pipeShare: u('pct', (1 - share) * 100, 0),
+      v0: fmt('velocity', p0), v150: fmt('velocity', p150), re0: num(s0.reynolds, 0),
+      rfApp150: rfx(1 / s150.U - 1 / s0.U),
+      uQuiz: u('Wm2K', 900e3 / (s0.area * 50), 0), uQuizNoA: u('Wm2K', 900e3 / 50, 0), uQuizNoT: u('Wm2K', 900e3 / s0.area, 0),
+    };
+    return VARS;
+  }
+
+  // ---- Tekstblokken ----
+  function fill(text) {
+    const v = lessonVars();
+    return String(text).replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
+  }
+  const inline = (text) => esc(fill(text)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  function blocks(list) {
+    return (list || []).map((b) => {
+      if (typeof b === 'string') return `<p>${inline(b)}</p>`;
+      if (b.ul) return `<ul>${b.ul.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`;
+      if (b.note) return `<aside class="vergelijk"><span class="vergelijk__kop">${esc(t('les.compare'))}</span><p>${inline(b.note)}</p></aside>`;
+      if (b.f) return `<code class="formule">${esc(fill(b.f))}</code>`;
+      if (b.calc) return `<pre class="reken">${b.calc.map((l) => esc(fill(l))).join('\n')}</pre>`;
+      if (b.table) {
+        const head = b.table.head.map((h) => `<th scope="col">${inline(h)}</th>`).join('');
+        const rows = b.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('');
+        return `<div class="tabelscroll"><table class="lestabel"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+      return '';
+    }).join('');
+  }
+
+  function quizHtml(q, name, label) {
+    const opts = q.options.map((o, i) =>
+      `<label class="optie"><input type="radio" name="${name}" value="${i}"><span>${inline(o)}</span></label>`).join('');
+    return `<fieldset class="vraag" data-answer="${q.answer}">
+      <legend><span class="vraag__nr">${esc(label)}</span> ${inline(q.q)}</legend>
+      ${opts}
+      <p class="terug" hidden><strong class="terug__oordeel"></strong> <span>${inline(q.why)}</span></p>
+    </fieldset>`;
+  }
+
+  function answerQuiz(input) {
+    const fs = input.closest('.vraag');
+    const right = +fs.dataset.answer;
+    const ok = +input.value === right;
+    const fb = fs.querySelector('.terug');
+    fb.hidden = false;
+    fb.classList.toggle('is-goed', ok);
+    fb.classList.toggle('is-fout', !ok);
+    fb.querySelector('.terug__oordeel').textContent = t(ok ? 'les.correct' : 'les.wrong');
+    fs.querySelectorAll('.optie').forEach((lbl) => {
+      const v = +lbl.querySelector('input').value;
+      lbl.classList.toggle('is-juist', v === right);
+      lbl.classList.toggle('is-fout', v === +input.value && !ok);
+    });
+  }
+
+  function renderLesson() {
+    const n = state.lesson;
+    const l = LESSONS[n];
+    const prev = n > 0 ? `<a class="knop" href="#les-${n - 1}" data-les="${n - 1}" aria-label="${esc(t('les.prevLabel'))}">${esc(t('les.prev', { title: t('les.chapter', { n: n - 1 }) }))}</a>` : '<span></span>';
+    const next = n < LESSONS.length - 1 ? `<a class="knop knop--primair" href="#les-${n + 1}" data-les="${n + 1}" aria-label="${esc(t('les.nextLabel'))}">${esc(t('les.next', { title: t('les.chapter', { n: n + 1 }) }))}</a>` : '<span></span>';
+    $('#les').innerHTML = `
+      <p class="les__kicker">${esc(t('les.chapter', { n }))}</p>
+      <h2 class="les__titel">${esc(l.title)}</h2>
+      <p class="les__wet"><span class="wetkaart__soort">${esc(t('kind.law'))}</span> <strong>${esc(l.law.name)}</strong>
+        <span class="les__ref">${esc(t('les.ref', { ref: l.law.ref }))}</span></p>
+      <section class="les__deel"><h3>${esc(t('les.see'))}</h3>${blocks(l.see)}</section>
+      <section class="les__deel"><h3>${esc(t('les.happens'))}</h3>${blocks(l.happens)}</section>
+      <section class="les__deel"><h3>${esc(t('les.lawTitle'))}</h3>${blocks(l.lawText)}
+        <p class="regelkader"><span class="regelkader__kop">${esc(t('les.rule'))}</span>${inline(l.rule)}</p></section>
+      <section class="les__deel"><h3>${esc(t('les.do'))}</h3>${blocks(l.do)}</section>
+      <section class="les__deel lab"><h3>${esc(t('les.lab'))}: ${esc(l.lab.title)}</h3>
+        <p class="lab__intro">${inline(l.lab.intro)}</p><div class="lab__inhoud"></div></section>
+      <section class="les__deel"><h3>${esc(t('les.quiz'))}</h3>
+        ${l.quiz.map((q, i) => quizHtml(q, `vraag-${n}-${i}`, t('les.question', { n: i + 1 }))).join('')}</section>
+      <details class="verdieping">
+        <summary>${esc(t('les.deep'))}</summary>
+        <div class="verdieping__inhoud">
+          <p class="hint">${esc(t('les.deepHint'))}</p>
+          ${blocks(l.deep)}
+          <h3>${esc(t('les.deepQuiz'))}</h3>
+          ${quizHtml(l.deepQuiz, `vraag-${n}-b`, t('les.question', { n: l.quiz.length + 1 }))}
+        </div>
+      </details>
+      <nav class="lesvolg">${prev}<button type="button" class="knop" data-naar="simulator">${esc(t('les.toSim'))}</button>${next}</nav>`;
+    LABS[l.lab.kind]($('#les .lab__inhoud'), l.lab);
+    document.querySelectorAll('#lesnav a').forEach((a) => {
+      if (+a.dataset.les === n) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    $('#lessel').value = String(n);
+  }
+
+  function openLesson(n, scroll) {
+    if (!LESSONS[n]) return;
+    state.lesson = n;
+    setTab('lesboek');
+    try { history.replaceState(null, '', `#les-${n}`); } catch (e) { /* file:// zonder history */ }
+    if (scroll) document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+  }
+
+  function initLessons() {
+    $('#lesnav').innerHTML = LESSONS.map((l, n) =>
+      `<li><a href="#les-${n}" data-les="${n}">${esc(t('les.navItem', { n, title: l.title }))}</a></li>`).join('');
+    $('#lessel').innerHTML = LESSONS.map((l, n) =>
+      `<option value="${n}">${esc(t('les.navItem', { n, title: l.title }))}</option>`).join('');
+    $('#lessel').addEventListener('change', (ev) => openLesson(+ev.target.value, false));
+    document.addEventListener('click', (ev) => {
+      const a = ev.target.closest('a[data-les]');
+      if (!a) return;
+      ev.preventDefault();
+      openLesson(+a.dataset.les, true);
+    });
+    $('#les').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-naar]');
+      if (!b) return;
+      setTab(b.dataset.naar);
+      document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+    });
+    $('#les').addEventListener('change', (ev) => {
+      if (ev.target.type === 'radio' && ev.target.closest('.vraag')) answerQuiz(ev.target);
+    });
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const i = state.tab === 'lesboek' && document.querySelector('#les .lab input[type=range]');
+        if (i) i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, 150);
+    });
+    window.addEventListener('hashchange', () => {
+      const m = /^#les-(\d+)$/.exec(location.hash);
+      if (m && (+m[1] !== state.lesson || state.tab !== 'lesboek')) openLesson(+m[1]);
+    });
+    $('#dcs-les').innerHTML = lessonLink(9, t('sim.fingerprint'));
+  }
+
+  // ---- Bouwstenen voor de mini-interacties ----
+  function slider(key, label, min, max, step, value) {
+    const id = `lab-${key}`;
+    return `<label class="labschuif" for="${id}"><span class="labschuif__kop"><span>${esc(label)}</span>` +
+      `<output id="${id}-uit" for="${id}"></output></span>` +
+      `<input type="range" id="${id}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
+  }
+
+  function labFrame(root, controls) {
+    root.innerHTML = `<div class="lab__bediening">${controls}</div>` +
+      '<div class="lab__uit"><div class="lab__plots"></div><dl class="nu lab__waarden"></dl></div>';
+  }
+
+  function bindLab(root, update) {
+    const run = () => {
+      const v = {};
+      root.querySelectorAll('input[type=range]').forEach((i) => { v[i.dataset.key] = +i.value; });
+      update(v);
+    };
+    root.addEventListener('input', run);
+    run();
+  }
+
+  const setOut = (root, key, text) => { root.querySelector(`#lab-${key}-uit`).textContent = text; };
+  const readouts = (root, pairs) => {
+    root.querySelector('.lab__waarden').innerHTML = pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  };
+  /** Tekent grafieken op de werkelijke breedte (viewBox = pixels), zodat tekst overal even groot is. */
+  const plots = (root, specs) => {
+    const host = root.querySelector('.lab__plots');
+    const cw = host.clientWidth || 360;
+    const n = cw >= 640 ? specs.length : 1;
+    host.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+    const w = Math.max(280, Math.min(720, Math.floor((cw - (n - 1) * 10) / n) - 2));
+    const h = Math.round(Math.min(300, Math.max(220, w * 0.5)));
+    host.innerHTML = specs.map((o) => miniPlot(Object.assign({ w, h }, o))).join('');
+  };
+  const rangeOf = (arr, pred) => {
+    const out = [];
+    let start = null;
+    arr.forEach((x, i) => {
+      if (pred(x) && start === null) start = i;
+      if (!pred(x) && start !== null) { out.push([start, i - 1]); start = null; }
+    });
+    if (start !== null) out.push([start, arr.length - 1]);
+    return out;
+  };
+
+  let plotSeq = 0;
+  /** Kleine lijngrafiek: één as per richting, lijnen, stippen, banden en hulplijnen. */
+  function miniPlot(o) {
+    const W = o.w || 360, H = o.h || 240, x0 = 48, x1 = W - 14, y0 = 24, y1 = H - 34;
+    const [xa, xb] = o.x, [ya, yb] = o.y;
+    const X = (v) => x0 + ((v - xa) / (xb - xa)) * (x1 - x0);
+    const Y = (v) => y1 - ((v - ya) / (yb - ya)) * (y1 - y0);
+    const f = (v) => v.toFixed(1);
+    const id = `knip-${++plotSeq}`;
+    const P = [`<defs><clipPath id="${id}"><rect x="${x0}" y="${y0 - 2}" width="${x1 - x0}" height="${y1 - y0 + 2}"/></clipPath></defs>`];
+    for (const b of o.bands || []) {
+      const a = X(Math.max(xa, b.x0)), c = X(Math.min(xb, b.x1));
+      if (c <= a) continue;
+      P.push(`<rect class="${b.cls}" x="${f(a)}" y="${y0}" width="${f(c - a)}" height="${y1 - y0}"/>`);
+      if (b.label) P.push(`<text class="${b.cls}-tekst" x="${f(b.right ? c - 4 : a + 4)}" y="${y1 - 6}" text-anchor="${b.right ? 'end' : 'start'}">${esc(b.label)}</text>`);
+    }
+    const yt = niceTicks(ya, yb, o.yn || 4), xt = niceTicks(xa, xb, o.xn || 5);
+    for (const v of yt.ticks) {
+      if (v < ya - 1e-9 || v > yb + 1e-9) continue;
+      P.push(`<line class="raster" x1="${x0}" x2="${x1}" y1="${f(Y(v))}" y2="${f(Y(v))}"/>`);
+      P.push(`<text x="${x0 - 5}" y="${f(Y(v) + 3.5)}" text-anchor="end">${num(v, yt.dec)}</text>`);
+    }
+    for (const v of xt.ticks) {
+      if (v < xa - 1e-9 || v > xb + 1e-9) continue;
+      P.push(`<text x="${f(X(v))}" y="${y1 + 14}" text-anchor="middle">${num(v, xt.dec)}</text>`);
+    }
+    P.push(`<text class="as-label" x="${x1}" y="${H - 3}" text-anchor="end">${esc(o.xLabel)}</text>`);
+    P.push(`<text class="as-label" x="4" y="12">${esc(o.yLabel)}</text>`);
+    for (const h of o.hlines || []) {
+      const y = Y(h.y);
+      P.push(`<line class="ref" x1="${x0}" x2="${x1}" y1="${f(y)}" y2="${f(y)}"/>`);
+      if (h.label) P.push(`<text class="ref-tekst" x="${h.left ? x0 + 4 : x1 - 4}" y="${f(h.below ? y + 12 : y - 4)}" text-anchor="${h.left ? 'start' : 'end'}">${esc(h.label)}</text>`);
+    }
+    for (const v of o.vlines || []) {
+      const x = X(v.x);
+      P.push(`<line class="${v.cls || 'ref'}" x1="${f(x)}" x2="${f(x)}" y1="${y0}" y2="${y1}"/>`);
+      if (v.label) P.push(`<text class="ref-tekst" x="${f(v.left ? x - 4 : x + 4)}" y="${y0 + 10}" text-anchor="${v.left ? 'end' : 'start'}">${esc(v.label)}</text>`);
+    }
+    P.push(`<g clip-path="url(#${id})">`);
+    for (const l of o.lines || []) {
+      const d = l.pts.map(([a, b], i) => `${i ? 'L' : 'M'}${f(X(a))} ${f(Y(b))}`).join(' ');
+      P.push(`<path class="lijn ${l.cls || ''}" d="${d}"/>`);
+    }
+    P.push('</g>');
+    P.push(`<line class="as" x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}"/><line class="as" x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}"/>`);
+    for (const l of o.lines || []) {
+      if (!l.label) continue;
+      const [lx, ly] = l.at || l.pts[l.pts.length - 1];
+      P.push(`<text class="lijn-tekst" x="${f(X(lx) + (l.dx || 0))}" y="${f(Y(ly) + (l.dy === undefined ? -7 : l.dy))}" text-anchor="${l.anchor || 'end'}">${esc(l.label)}</text>`);
+    }
+    for (const d of o.dots || []) {
+      P.push(`<circle class="punt ${d.cls || ''}" cx="${f(X(d.x))}" cy="${f(Y(d.y))}" r="5"/>`);
+      if (d.label) P.push(`<text class="punt-tekst" x="${f(X(d.x) + (d.dx || 8))}" y="${f(Y(d.y) + (d.dy || 4))}" text-anchor="${d.anchor || 'start'}">${esc(d.label)}</text>`);
+    }
+    return `<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="${SVGNS}" role="img" aria-label="${esc(o.aria)}">${P.join('')}</svg>`;
+  }
+
+  const daySlider = () => slider('dag', t('lab.day'), 0, MAX_DAY, 1, state.day);
+  const val = (k, p) => [t('val.' + k), fmt(k, p)];
+  const sweep = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+
+  // ---- De tien mini-interacties (één per hoofdstuk) ----
+  const LABS = {
+    // H0: het DCS-beeld door de tijd
+    overzicht(root) {
+      root.innerHTML = `<div class="lab__bediening">${daySlider()}</div><div class="procesvak">${processSvg('les')}</div><dl class="nu lab__waarden"></dl>`;
+      bindLab(root, (v) => {
+        const p = base()[v.dag].p;
+        setOut(root, 'dag', String(v.dag));
+        updateDcsTags(root.querySelector('.procesvak'), p);
+        readouts(root, ['tt105', 'tt101', 'ft103', 'q', 'steam', 'pt102', 'valve'].map((k) => val(k, p)));
+      });
+    },
+
+    // H1: Q = U·A·ΔT_lm bij schone U en vaste flow
+    warmte(root, lab) {
+      const s0 = base()[0].s;
+      const mcp = s0.massFlow * CFG.process.heatCapacity, Tin = s0.inletTemperature;
+      const at = (pBar, frac) => {
+        const Ts = M.saturationTemperature(pBar * 1e5);
+        const To = M.outletTemperature(Ts, Tin, s0.U * s0.area * frac, mcp);
+        return { Ts, To, Q: (mcp * (To - Tin)) / 1000, lm: M.lmtd(Ts - Tin, Ts - To) };
+      };
+      const need = (mcp * (s0.setpoint - Tin)) / 1000;
+      const p0 = Math.round(base()[0].p.pt102 * 20) / 20;
+      labFrame(root, slider('p', lab.pressure, 1.2, 10, 0.05, p0) + slider('opp', lab.area, 40, 100, 5, 100));
+      const ps = sweep(1.2, 10, 88);
+      const yMax = at(10, 1).Q * 1.08;
+      bindLab(root, (v) => {
+        const frac = v.opp / 100, r = at(v.p, frac);
+        setOut(root, 'p', u('bar', v.p, 2));
+        setOut(root, 'opp', u('pct', v.opp, 0));
+        plots(root, [{
+          x: [1.2, 10], y: [0, yMax], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          hlines: [{ y: need, label: lab.need, below: true }],
+          lines: [
+            { pts: ps.map((p) => [p, at(p, 1).Q]), cls: 'lijn--2', label: frac < 1 ? lab.full : '', at: [10, at(10, 1).Q], dy: -7 },
+            { pts: ps.map((p) => [p, at(p, frac).Q]), label: lab.chosen, at: [9.8, at(9.8, frac).Q * 0.8], dy: 0 },
+          ],
+          dots: [{ x: v.p, y: r.Q }],
+        }]);
+        readouts(root, [
+          [t('val.ts'), u('degC', M.units.kToC(r.Ts), 1)], [lab.lmtd, u('K', r.lm, 1)],
+          [t('val.q'), u('kW', r.Q, 0)], [t('val.tt101'), u('degC', M.units.kToC(r.To), 1)],
+        ]);
+      });
+    },
+
+    // H2: weerstanden in serie als gestapelde balk
+    weerstand(root, lab) {
+      const keys = ['outside', 'foulingOutside', 'wall', 'foulingInside', 'inside'];
+      const maxTot = 1 / base()[MAX_DAY].s.U;
+      root.innerHTML = `<div class="lab__bediening">${daySlider()}</div><div class="balk"></div><ul class="legenda balk__legenda"></ul><dl class="nu lab__waarden"></dl>`;
+      bindLab(root, (v) => {
+        const s = base()[v.dag].s, tot = 1 / s.U;
+        setOut(root, 'dag', String(v.dag));
+        const W = 352;
+        let x = 4;
+        const segs = keys.map((k) => {
+          const w = (s.resistances[k] / maxTot) * W;
+          const r = `<rect class="r-${k}" x="${x.toFixed(1)}" y="8" width="${Math.max(0, w - 2).toFixed(1)}" height="34" rx="2"/>`;
+          x += w;
+          return r;
+        }).join('');
+        root.querySelector('.balk').innerHTML = `<svg class="mini mini--balk" viewBox="0 0 360 50" xmlns="${SVGNS}" role="img" aria-label="${esc(lab.aria)}">` +
+          `<rect class="balk__max" x="4" y="8" width="${W - 2}" height="34" rx="2"/>${segs}</svg>`;
+        root.querySelector('.balk__legenda').innerHTML = keys.map((k) =>
+          `<li><span class="staal r-${k}"></span><span class="balk__naam">${esc(lab[k])}</span>` +
+          `<span class="balk__waarde">${esc(rfx(s.resistances[k]))} · ${esc(u('pct', (s.resistances[k] / tot) * 100, 0))}</span></li>`).join('');
+        readouts(root, [[lab.total, rfx(tot)], [t('val.u'), u('Wm2K', s.U, 0)], val('pt102', base()[v.dag].p)]);
+      });
+    },
+
+    // H3: Kern-Seaton
+    vervuiling(root, lab) {
+      const F = CFG.fouling, tauD = F.timeConstant / DAY, rInf = F.asymptoticResistance * 1000;
+      labFrame(root, daySlider());
+      const days = sweep(0, MAX_DAY, 90);
+      bindLab(root, (v) => {
+        const p = base()[v.dag].p;
+        setOut(root, 'dag', String(v.dag));
+        plots(root, [{
+          x: [0, MAX_DAY], y: [0, rInf * 1.3], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          hlines: [{ y: rInf, label: lab.end, left: true }],
+          lines: [
+            { pts: [[0, 0], [MAX_DAY, (rInf / tauD) * MAX_DAY]], cls: 'lijn--2', label: lab.linear, at: [tauD * 1.25, rInf * 1.25], dx: 6, dy: 4, anchor: 'start' },
+            { pts: days.map((d) => [d, M.foulingResistance(d * DAY, F.asymptoticResistance, F.timeConstant) * 1000]) },
+          ],
+          dots: [{ x: v.dag, y: p.rf * 1000 }],
+        }]);
+        readouts(root, [
+          val('rf', p), [lab.pctEnd, u('pct', (p.rf * 1000 / rInf) * 100, 0)],
+          [lab.rateNow, u('pct', Math.exp(-v.dag / tauD) * 100, 0)], val('delta', p),
+        ]);
+      });
+    },
+
+    // H4: verzadigingslijn
+    verzadiging(root, lab) {
+      const B = base();
+      const pStart = Math.min(12, Math.max(1, Math.round(state.series[state.day].pt102 * 20) / 20));
+      labFrame(root, slider('p', lab.pressure, 1, 12, 0.05, pStart));
+      const ps = sweep(1, 12, 110);
+      const T = (pb) => M.units.kToC(M.saturationTemperature(pb * 1e5));
+      const header = CFG.steamSide.headerPressure / 1e5;
+      bindLab(root, (v) => {
+        setOut(root, 'p', u('bar', v.p, 2));
+        const p0 = B[0].p.pt102, p150 = B[150].p.pt102;
+        plots(root, [{
+          x: [1, 12], y: [90, 200], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          vlines: [{ x: header, label: lab.header, left: true }],
+          lines: [{ pts: ps.map((p) => [p, T(p)]) }],
+          dots: [
+            { x: p0, y: T(p0), cls: 'punt--open', label: lab.d0, dx: 8, dy: 14 },
+            { x: p150, y: T(p150), cls: 'punt--open', label: lab.d150, dx: -10, dy: -10, anchor: 'end' },
+            { x: v.p, y: T(v.p) },
+          ],
+        }]);
+        readouts(root, [
+          [t('val.pt102'), u('bar', v.p, 2)], [t('val.ts'), u('degC', T(v.p), 1)],
+          [lab.latent, u('kJkg', M.latentHeatAtPressure(v.p * 1e5) / 1000, 0)],
+        ]);
+      });
+    },
+
+    // H5: kritische en subkritische stroming door TV-101
+    klep(root, lab) {
+      const B = base();
+      const header = CFG.steamSide.headerPressure;
+      const pCrit = (1 - CFG.valve.criticalPressureDropRatio) * header / 1e5;
+      const capAt = (pb) => M.valveFlow(1, header, pb * 1e5, CFG.valve).massFlow * 3600;
+      const ps = sweep(1, 9.99, 120);
+      const yMax = capAt(1) * 1.12;
+      const daySub = B.findIndex((b) => b.p.regime === 'SUBCRITICAL');
+      labFrame(root, daySlider());
+      bindLab(root, (v) => {
+        const p = B[v.dag].p;
+        setOut(root, 'dag', String(v.dag));
+        const left = {
+          x: [1, 10], y: [0, yMax], xLabel: lab.x, yLabel: lab.y, aria: lab.aria,
+          bands: [{ x0: 1, x1: pCrit, cls: 'zone1', label: lab.crit }, { x0: pCrit, x1: 10, cls: 'zone2', label: lab.sub, right: true }],
+          vlines: [{ x: p.pt102, cls: 'cursor' }],
+          lines: [{ pts: ps.map((x) => [x, capAt(x)]), label: lab.cap, at: [1.2, capAt(1.2)], anchor: 'start', dx: 0, dy: -8 }],
+          dots: [
+            { x: p.pt102, y: capAt(p.pt102), cls: 'punt--open' },
+            { x: p.pt102, y: p.steam, label: lab.need, dx: p.pt102 > 7 ? -9 : 9, anchor: p.pt102 > 7 ? 'end' : 'start', dy: 14 },
+          ],
+        };
+        const right = {
+          x: [0, MAX_DAY], y: [0, 100], xLabel: lab.dayAxis, yLabel: lab.valveTitle, aria: lab.ariaValve,
+          bands: [{ x0: 0, x1: daySub, cls: 'zone1', label: lab.crit }, { x0: daySub, x1: MAX_DAY, cls: 'zone2', label: lab.sub, right: true }],
+          vlines: [{ x: v.dag, cls: 'cursor' }],
+          lines: [{ pts: B.map((b) => [b.p.day, b.p.valve]) }],
+          dots: [{ x: v.dag, y: p.valve }],
+        };
+        plots(root, [left, right]);
+        readouts(root, [
+          val('pt102', p), val('regime', p), [lab.needNow, fmt('steam', p)],
+          [lab.capNow, u('kgh', capAt(p.pt102), 0)], val('valve', p),
+        ]);
+      });
+    },
+
+    // H6: Darcy-Weisbach bij gelijke flow
+    drukval(root, lab) {
+      const s0 = base()[0].s, di = M.innerDiameter(CFG.exchanger);
+      const dpAt = (dmm) => M.exchangerPressureDrop(s0.flow, CFG, di - (2 * dmm) / 1000).total / 1e5;
+      const dp0 = dpAt(0);
+      const ds = sweep(0, 3, 60);
+      const d150 = base()[150].p.delta;
+      labFrame(root, slider('delta', lab.delta, 0, 3, 0.05, 0));
+      bindLab(root, (v) => {
+        const dp = dpAt(v.delta), d = di * 1000 - 2 * v.delta;
+        setOut(root, 'delta', u('mm', v.delta, 2));
+        plots(root, [{
+          x: [0, 3], y: [0, dpAt(3) * 1.08], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          vlines: [{ x: d150, label: lab.ref150, left: true }],
+          lines: [{ pts: ds.map((x) => [x, dpAt(x)]) }],
+          dots: [{ x: v.delta, y: dp }],
+        }]);
+        readouts(root, [
+          [t('val.delta'), u('mm', v.delta, 2)], [t('val.deff'), u('mm', d, 1)],
+          [lab.dp, u('barDiff', dp, 2)], [lab.factor, u('x', dp / dp0, 2)], [lab.rule, u('x', Math.pow((di * 1000) / d, 5), 2)],
+        ]);
+      });
+    },
+
+    // H7: pompkromme tegen systeemkromme
+    pomp(root, lab) {
+      const B = base(), s0 = B[0].s, di = M.innerDiameter(CFG.exchanger);
+      const qMax = CFG.pump.maxFlow * 3600;
+      const qs = sweep(0, qMax, 75);
+      const pump = (q) => M.pumpPressure(q / 3600, CFG) / 1e5;
+      const sys = (q, d) => M.systemPressure(q / 3600, CFG, d) / 1e5;
+      const yMax = pump(0) * 1.18;
+      const labelAt = (d) => { // punt waar de systeemkromme 90 % van de hoogte haalt
+        const q = qs.find((x) => sys(x, d) >= yMax * 0.9) || qMax;
+        return [q, sys(q, d)];
+      };
+      labFrame(root, daySlider());
+      bindLab(root, (v) => {
+        const s = B[v.dag].s, p = B[v.dag].p;
+        setOut(root, 'dag', String(v.dag));
+        plots(root, [{
+          x: [0, qMax], y: [0, yMax], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          lines: [
+            { pts: qs.map((q) => [q, pump(q)]), label: lab.pump, at: [4, pump(4)], anchor: 'start', dy: -8 },
+            { pts: qs.map((q) => [q, sys(q, di)]), cls: 'lijn--2', label: lab.sys0, at: labelAt(di), anchor: 'end', dx: -8, dy: 4 },
+            { pts: qs.map((q) => [q, sys(q, s.effectiveDiameter)]), cls: 'lijn--3', label: v.dag > 0 ? lab.sysNow : '', at: labelAt(s.effectiveDiameter), anchor: 'end', dx: -8, dy: 4 },
+          ],
+          dots: [
+            { x: s0.flow * 3600, y: s0.pumpPressure / 1e5, cls: 'punt--open' },
+            { x: s.flow * 3600, y: s.pumpPressure / 1e5 },
+          ],
+        }]);
+        readouts(root, [val('ft103', p), val('pump', p), val('pdt104', p), [lab.share, u('pct', (s.exchangerPressureDrop / s.pumpPressure) * 100, 0)]]);
+      });
+    },
+
+    // H8: setpoint haalbaar of niet (model met ander setpoint)
+    regelen(root, lab) {
+      const cache = {};
+      const seriesFor = (spC) => {
+        const key = spC.toFixed(1);
+        if (!cache[key]) {
+          const cfg = Object.assign({}, CFG, { process: Object.assign({}, CFG.process, { setpoint: M.units.cToK(spC) }) });
+          cache[key] = [];
+          for (let d = 0; d <= MAX_DAY; d++) cache[key].push(toPoint(M.solveSteadyState(cfg, { time: d * DAY }), d, d));
+        }
+        return cache[key];
+      };
+      const sp0 = M.units.kToC(CFG.process.setpoint);
+      labFrame(root, daySlider() + slider('sp', lab.sp, 100, 125, 0.5, sp0));
+      bindLab(root, (v) => {
+        const ser = seriesFor(v.sp), p = ser[v.dag];
+        setOut(root, 'dag', String(v.dag));
+        setOut(root, 'sp', u('degC', v.sp, 1));
+        const first = ser.findIndex(isSaturated);
+        const reach = first < 0 ? lab.reachAll : first === 0 ? lab.reachNone : fill(lab.reachUntil.replace('{day}', String(first - 1)));
+        const lo = Math.min(v.sp - 3, Math.min(...ser.map((q) => q.tt101)) - 0.5);
+        plots(root, [{
+          x: [0, MAX_DAY], y: [lo, v.sp + 1], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          bands: rangeOf(ser, isSaturated).map(([a, b]) => ({ x0: Math.max(0, a - 0.5), x1: Math.min(MAX_DAY, b + 0.5), cls: 'band', label: lab.band })),
+          hlines: [{ y: v.sp, label: lab.spLine, left: true, below: true }],
+          vlines: [{ x: v.dag, cls: 'cursor' }],
+          lines: [{ pts: ser.map((q) => [q.day, q.tt101]) }],
+          dots: [{ x: v.dag, y: p.tt101 }],
+        }]);
+        readouts(root, [
+          [t('lab.status'), t(isSaturated(p) ? 'status.label.alarm' : 'status.label.ok')],
+          val('valve', p), val('tt101', p), val('pt102', p), [lab.reach, reach],
+        ]);
+        root.querySelector('.lab__waarden').classList.toggle('is-alarm', isSaturated(p));
+      });
+    },
+
+    // H9: de vingerafdruk van vervuiling
+    vingerafdruk(root, lab) {
+      const B = base();
+      const day100 = B.findIndex((b) => isSaturated(b.p));
+      const rows = [['pt102', 1], ['pdt104', 1], ['ft103', -1], ['q', -1], ['valve', 0], ['tt101', 0]];
+      root.innerHTML = `<div class="lab__bediening">${daySlider()}</div><div class="tabelscroll vinger"></div><p class="vinger__oordeel"></p><p class="hint vinger__marge"></p>`;
+      bindLab(root, (v) => {
+        const p0 = B[0].p, p = B[v.dag].p;
+        setOut(root, 'dag', String(v.dag));
+        let hits = 0;
+        const body = rows.map(([k, dir]) => {
+          const ch = (p[k] / p0[k] - 1) * 100;
+          const arrow = Math.abs(ch) < 0.5 ? '=' : ch > 0 ? '↑' : '↓';
+          const fits = dir !== 0 && dir * ch > 5;
+          if (fits) hits++;
+          const mark = dir === 0 ? lab.info : fits ? `✓ ${lab.yes}` : `– ${lab.no}`;
+          const sign = ch >= 0.05 ? '+' : ch <= -0.05 ? '−' : '';
+          return `<tr class="${fits ? 'is-raak' : ''}"><th scope="row">${esc(t('val.' + k))}</th><td>${esc(fmt(k, p0))}</td><td>${esc(fmt(k, p))}</td>` +
+            `<td>${arrow} ${esc(sign + u('pct', Math.abs(ch), Math.abs(ch) < 10 ? 1 : 0))}</td><td>${esc(mark)}</td></tr>`;
+        }).join('');
+        root.querySelector('.vinger').innerHTML = `<table class="lestabel"><caption>${esc(lab.caption)}</caption><thead><tr>` +
+          [lab.signal, lab.day0, lab.now, lab.change, lab.fits].map((h) => `<th scope="col">${esc(h)}</th>`).join('') +
+          `</tr></thead><tbody>${body}</tbody></table>`;
+        root.querySelector('.vinger__oordeel').textContent = lab.verdict.replace('{n}', String(hits));
+        root.querySelector('.vinger__marge').textContent = day100 < 0 ? lab.marginNone
+          : v.dag >= day100 ? lab.marginPast.replace('{day}', String(day100)) : lab.margin.replace('{days}', String(day100 - v.dag));
+      });
+    },
+  };
 
   // ------------------------------------------------------------------
   // Opstarten
@@ -585,17 +1253,21 @@
       b.addEventListener('click', () => setTab(b.dataset.tab));
       b.addEventListener('keydown', (ev) => {
         if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
-        const next = b.dataset.tab === 'schema' ? 'simulator' : 'schema';
+        const i = TABS.indexOf(b.dataset.tab) + (ev.key === 'ArrowRight' ? 1 : -1);
+        const next = TABS[(i + TABS.length) % TABS.length];
         setTab(next);
         document.querySelector(`.tab[data-tab="${next}"]`).focus();
       });
     });
 
+    initLessons();
     select(state.selected);
     setTab('schema');
     setDay(0);
+    const m = /^#les-(\d+)$/.exec(location.hash);
+    if (m) openLesson(+m[1]);
   }
 
-  window.HXApp = { setDay, setTab, select, clean, reset, state };
+  window.HXApp = { setDay, setTab, select, clean, reset, openLesson, state };
   init();
 })();

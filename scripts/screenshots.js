@@ -1,7 +1,9 @@
 /*
  * Test in Edge headless via het Chrome DevTools-protocol:
  *  - laadt dist/index.html (file://), vangt consolefouten en uitzonderingen op;
- *  - bedient de pagina zoals een gebruiker (tab klikken, schuif zetten, onderdeel klikken);
+ *  - bedient de pagina zoals een gebruiker (tab klikken, schuif zetten, onderdeel klikken,
+ *    links naar het lesboek volgen, toetsvragen beantwoorden);
+ *  - controleert alle hoofdstukken van het lesboek (plaatshouders, mini-interactie, vragen);
  *  - maakt schermafbeeldingen in docs/screenshots/.
  * Afsluitcode 1 als er consolefouten of uitzonderingen zijn.
  * Gebruik: npm run screenshots   (optioneel: EDGE=pad\naar\msedge.exe)
@@ -118,6 +120,7 @@ async function main() {
 
     async function shot(name) {
       await sleep(150);
+      await evaluate('window.scrollTo(0, 0)');
       const m = await cdp.send('Page.getLayoutMetrics');
       const size = m.cssContentSize || m.contentSize;
       const r = await cdp.send('Page.captureScreenshot', {
@@ -155,14 +158,54 @@ async function main() {
     await evaluate(`document.getElementById('reinigen').click()`);
     await check('reinigen: weer op setpoint', `!document.getElementById('status').classList.contains('status--alarm')`);
 
+    console.log('Lesboek 1280 px:');
+    // Alle hoofdstukken: tekst volledig ingevuld, mini-interactie aanwezig, 2 + 1 toetsvragen.
+    for (let n = 0; n <= 9; n++) {
+      await evaluate(`window.HXApp.openLesson(${n})`);
+      await check(`H${n}: geen open plaatshouder`, `!/\\{[a-zA-Z0-9_]+\\}/.test(document.getElementById('les').textContent)`);
+      await check(`H${n}: geen ontbrekende vertaling, NaN of undefined`, `!/\\[[a-z]+\\.[a-zA-Z0-9.]+\\]|NaN|undefined|Infinity/.test(document.getElementById('les').textContent)`);
+      await check(`H${n}: mini-interactie met schuif`, `document.querySelectorAll('#les .lab input[type=range]').length >= 1`);
+      await check(`H${n}: 3 toetsvragen`, `document.querySelectorAll('#les .vraag').length === 3`);
+      await check(`H${n}: verdieping met formule`, `!!document.querySelector('#les details.verdieping .formule')`);
+      await check(`H${n}: schuif bewegen werkt`, `(() => { const i = document.querySelector('#les .lab input[type=range]'); i.value = i.max; i.dispatchEvent(new Event('input', { bubbles: true })); return !/NaN|undefined/.test(document.querySelector('#les .lab').textContent); })()`);
+    }
+    // Links vanuit het schema en de simulator
+    await ui.tab('schema'); await ui.pick('tv101');
+    await evaluate(`document.querySelector('#info a[data-les]').click()`);
+    await check('link uit schema (TV-101) opent hoofdstuk 5', `HXApp.state.tab === 'lesboek' && HXApp.state.lesson === 5`);
+    await ui.tab('simulator'); await ui.day(120);
+    await evaluate(`document.querySelector('#trends .trend[data-trend="pt102"] a[data-les]').click()`);
+    await check('link uit trend PT-102 opent hoofdstuk 4', `HXApp.state.tab === 'lesboek' && HXApp.state.lesson === 4 && document.getElementById('bediening').hidden`);
+    await evaluate(`window.scrollTo(0, 0)`);
+    // Toetsvraag 1 goed beantwoorden
+    await evaluate(`(() => { const f = document.querySelector('#les .vraag'); f.querySelector('input[value="' + f.dataset.answer + '"]').click(); })()`);
+    await check('goed antwoord geeft terugkoppeling', `document.querySelector('#les .vraag .terug.is-goed') !== null`);
+    await shot('lesboek-h4');
+    await evaluate(`document.querySelector('#les details.verdieping').open = true`);
+    await shot('lesboek-h4-verdieping');
+    await ui.tab('simulator');
+    await evaluate(`document.querySelector('#trends .trend[data-trend="valve"] a[data-les]').click()`);
+    await check('link uit trend klepstand opent hoofdstuk 5', `HXApp.state.lesson === 5`);
+    await evaluate(`window.scrollTo(0, 0)`);
+    // Toetsvraag 1 fout beantwoorden: juiste antwoord wordt gemarkeerd
+    await evaluate(`(() => { const f = document.querySelector('#les .vraag'); const wrong = (+f.dataset.answer + 1) % 3; f.querySelector('input[value="' + wrong + '"]').click(); })()`);
+    await check('fout antwoord markeert het juiste', `!!document.querySelector('#les .vraag .terug.is-fout') && !!document.querySelector('#les .vraag .optie.is-juist')`);
+    await shot('lesboek-h5');
+    await evaluate(`document.querySelector('#les details.verdieping').open = true`);
+    await shot('lesboek-h5-verdieping');
+
     console.log('Telefoon 390 px:');
     await load(390, 844, true);
     await ui.tab('schema'); await ui.day(150); await ui.pick('pt102');
-    await check('390 px: geen horizontale overloop van de pagina', `document.documentElement.scrollWidth <= window.innerWidth + 1`);
+    await check('390 px: geen horizontale overloop van de pagina', `document.documentElement.scrollWidth <= 391 && window.innerWidth <= 391`);
     await shot('telefoon-schema-dag150');
     await ui.tab('simulator'); await ui.day(150);
-    await check('390 px simulator: geen horizontale overloop', `document.documentElement.scrollWidth <= window.innerWidth + 1`);
+    await check('390 px simulator: geen horizontale overloop', `document.documentElement.scrollWidth <= 391 && window.innerWidth <= 391`);
     await shot('telefoon-simulator-dag150');
+    await evaluate(`window.HXApp.openLesson(5)`);
+    await check('390 px lesboek: geen horizontale overloop', `document.documentElement.scrollWidth <= 391 && window.innerWidth <= 391`);
+    await check('390 px lesboek: hoofdstukkeuze zichtbaar', `getComputedStyle(document.getElementById('lessel').parentElement).display !== 'none'`);
+    await shot('telefoon-lesboek-h5');
 
     cdp.close();
   } finally {
