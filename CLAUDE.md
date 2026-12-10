@@ -74,6 +74,8 @@ src/i18n.js       taaltabel (alle schermtekst)
 src/i18n-lessen.js  taaltabel deel 2: het lesboek (hoofdstuk 0–9), per taal
 src/ui/           sjabloon, stijl en app van de leermodule
 dist/index.html   gebouwde offline leermodule (npm run build; test controleert actualiteit)
+index.html        kopie van dist/index.html in de hoofdmap, voor GitHub Pages vanaf main (zelfde build)
+CHANGELOG.md      versies (Semantic Versioning)
 test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui, lessen, storingen
 scripts/build.js  bouwt dist/index.html
 scripts/screenshots.js  Edge headless: consolefouten + screenshots (docs/screenshots/)
@@ -164,5 +166,18 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
   Diagnose/Beslissen, en daaronder situatie, vraag, knoppen, terugkoppeling en score. Telefoon: beeld, paneel, trends.
   Edge-test: het hele DCS-beeld (alle instrumenten en waarden) in beeld bij 1920×1080 en 1366×768, en het
   beeld verschuift niet bij het beantwoorden.
+
+**v1.0.0 — release (2026-12-10)**
+- README bijgewerkt (doelgroep, vier tabbladen met screenshot, offline openen, natuurwetten, licentie),
+  CHANGELOG.md, package.json op 1.0.0, git-tag `v1.0.0`.
+- Repo op GitHub: `OPERATORANDAI/warmtewisselaar`, **privé**. GitHub Pages staat nog **niet** aan.
+
+## Release
+
+- **Bij elke release wordt `index.html` in de hoofdmap opnieuw gebouwd.** Het is een kopie van
+  `dist/index.html`, bedoeld voor GitHub Pages direct vanaf main. `npm run build` schrijft beide
+  bestanden; `test/ui.test.js` faalt als een van de twee verouderd is. Commit ze altijd samen.
+- Stappen: `npm run build` → `npm test` (alleen bij groen verder) → versie in `package.json` en
+  `CHANGELOG.md` → commit → tag `vX.Y.Z` → push met de tag.
 
 **Volgende stap:** nog niet bepaald.

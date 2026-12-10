@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const I18N = require('../src/i18n.js');
-const { buildHtml, OUT } = require('../scripts/build.js');
+const { buildHtml, OUT, OUT_PAGES } = require('../scripts/build.js');
 
 const ROOT = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8').replace(/\r\n/g, '\n');   // ook bij een checkout met CRLF
@@ -92,9 +92,10 @@ test('plaatshouders worden ingevuld; ontbrekende sleutel is zichtbaar', () => {
   assert.equal(I18N.t(nl, 'bestaat.niet'), '[bestaat.niet]');
 });
 
-test('dist/index.html is actueel en volledig offline', () => {
+test('dist/index.html en index.html (hoofdmap) zijn actueel en volledig offline', () => {
   const html = buildHtml();
   assert.equal(fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n'), html, 'dist/index.html is verouderd: draai npm run build');
+  assert.equal(fs.readFileSync(OUT_PAGES, 'utf8').replace(/\r\n/g, '\n'), html, 'index.html in de hoofdmap (GitHub Pages) is verouderd: draai npm run build');
   assert.ok(!/<script[^>]+src=/i.test(html), 'externe scripts');
   assert.ok(!/<link[^>]+href=/i.test(html), 'externe stylesheets');
   assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(html.replace(/\/\*[\s\S]*?\*\//g, '')), 'externe URL');

@@ -1,5 +1,7 @@
 /*
  * Bouwt de leermodule als één offline HTML-bestand: dist/index.html.
+ * Schrijft dezelfde inhoud ook naar index.html in de hoofdmap, zodat GitHub Pages
+ * de module direct vanaf main kan tonen. Beide worden bij elke release opnieuw gebouwd.
  * Neemt CSS en alle JavaScript (config, model, taaltabel + lesboek, app) letterlijk op.
  * Gebruik: npm run build
  * MIT-licentie, © 2026 Wouter de Weerd.
@@ -30,11 +32,16 @@ function buildHtml() {
   return template.replace('<!-- @css -->', () => css).replace('<!-- @js -->', () => js);
 }
 
-module.exports = { buildHtml, OUT: path.join(ROOT, 'dist', 'index.html') };
+const OUT = path.join(ROOT, 'dist', 'index.html');
+const OUT_PAGES = path.join(ROOT, 'index.html'); // kopie voor GitHub Pages (hoofdmap van main)
+
+module.exports = { buildHtml, OUT, OUT_PAGES };
 
 if (require.main === module) {
   const html = buildHtml();
-  fs.mkdirSync(path.dirname(module.exports.OUT), { recursive: true });
-  fs.writeFileSync(module.exports.OUT, html);
-  console.log(`dist/index.html geschreven (${(html.length / 1024).toFixed(1)} kB)`);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  for (const out of [OUT, OUT_PAGES]) {
+    fs.writeFileSync(out, html);
+    console.log(`${path.relative(ROOT, out).split(path.sep).join('/')} geschreven (${(html.length / 1024).toFixed(1)} kB)`);
+  }
 }
