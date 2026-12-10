@@ -214,9 +214,12 @@
 
       // Oefenen: diagnose
       'oef.diag.title': 'Diagnose: wat is er aan de hand?',
-      'oef.diag.intro': 'Er is iets veranderd aan E-101. Je ziet het DCS-beeld van nu en de trends van de laatste 30 dagen. Kies de oorzaak.',
+      'oef.diag.intro': 'Er is iets veranderd aan E-101. Links zie je het DCS-beeld van nu, en daaronder de trends van de laatste 30 dagen. Kies de oorzaak.',
       'oef.diag.progress': 'Situatie {n} van {total}',
       'oef.diag.score': 'Score: {score} van {done}',
+      'oef.mode': 'Soort oefening',
+      'oef.mode.diag': 'Diagnose',
+      'oef.mode.dec': 'Beslissen',
       'oef.diag.dcs': 'DCS-beeld, nu',
       'oef.diag.trends': 'Trends van de laatste 30 dagen',
       'oef.diag.axis': 'dag (0 = nu)',
@@ -260,6 +263,9 @@
       'oef.dec.colLoss': 'Productieverlies',
       'oef.dec.colVerdict': 'Oordeel',
       'oef.dec.lossHint': 'Productieverlies in hele dagen productie: {f} doorzet kost elke dag een deel van een dag; reinigen kost {cd} dagen stilstand.',
+      'oef.dec.dcs': 'DCS-beeld op de dag van de beslissing',
+      'oef.dec.plotTitle': 'Gevolgen voor TT-101',
+      'oef.dec.plotEmpty': 'Kies rechts wat je doet. Daarna zie je hier hoe TT-101 verloopt voor elke keuze.',
       'oef.dec.plotX': 'dagen vanaf nu',
       'oef.dec.plotY': 'TT-101 [°C]',
       'oef.dec.plotAria': 'TT-101 voor de drie keuzes tot het geplande reinigen',

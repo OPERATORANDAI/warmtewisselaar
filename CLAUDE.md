@@ -159,5 +159,10 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
 - Edge-test: kop- en tabpositie vergeleken op alle vier de tabbladen (ook na scrollen) bij
   1920×1080, 1366×768 en 390×844; procesbeeld, DCS-beeld, tijdschuif en pijp zonder scrollen in beeld.
   Beeldvullende screenshots `tab-<tabblad>-1366.png`.
+- Oefenen (zelfde indeling als Schema): links het DCS-beeld op schermhoogte met de trends (Diagnose) of de
+  TT-101-gevolgen (Beslissen) eronder; rechts een sticky paneel dat zelf scrolt, met bovenaan de keuze
+  Diagnose/Beslissen, en daaronder situatie, vraag, knoppen, terugkoppeling en score. Telefoon: beeld, paneel, trends.
+  Edge-test: het hele DCS-beeld (alle instrumenten en waarden) in beeld bij 1920×1080 en 1366×768, en het
+  beeld verschuift niet bij het beantwoorden.
 
 **Volgende stap:** nog niet bepaald.

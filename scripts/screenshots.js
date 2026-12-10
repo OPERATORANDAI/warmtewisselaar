@@ -191,6 +191,50 @@ async function main() {
           await check(`${tag}: statusregel kort (één regel op laptop)`, `document.getElementById('status').textContent.length < 160 && (window.innerWidth < 1000 || document.getElementById('status').getBoundingClientRect().height < 40)`);
         }
         await check(`${tag} ${name}: geen horizontale overloop`, `document.documentElement.scrollWidth <= window.innerWidth + 1`);
+        if (name === 'oefenen') {
+          // Het hele DCS-beeld (P-101, E-101, alle instrumenten en hun waarden) zonder scrollen in beeld
+          const wholeImage = async (label, root) => {
+            await inView(`${label}: DCS-beeld`, `${root} svg`);
+            const out = await evaluate(`(() => { const kop = document.getElementById('kop').getBoundingClientRect().bottom; const bad = [];
+              document.querySelectorAll('${root} svg .instr, ${root} svg .tag, ${root} svg .pomp, ${root} svg .mantel, ${root} svg .kop-e, ${root} svg text').forEach((e) => {
+                const r = e.getBoundingClientRect(); if (r.width === 0) return;
+                if (r.top < kop - 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) bad.push((e.textContent || e.getAttribute('class')).trim().slice(0, 20));
+              }); return bad; })()`);
+            if (out.length) problems.push(`${tag} ${label}: niet in beeld zonder scrollen: ${out.slice(0, 6).join(', ')}`);
+            const labels = await evaluate(`[...document.querySelectorAll('${root} svg text')].map((e) => e.textContent).join(' ')`);
+            for (const want of ['P-101', 'E-101', 'TV-101', 'PT', 'PDT', 'FT', 'TT']) if (!labels.includes(want)) problems.push(`${tag} ${label}: ${want} ontbreekt`);
+          };
+          if (w >= 1000) {
+            await evaluate(`HXApp.diagnosis.newRound(7)`);
+            await evaluate('window.scrollTo(0, 0)');
+            await wholeImage('Diagnose', '#diag-dcs');
+            await inView('Diagnose: paneel', '#diag-paneel');
+            // Beantwoorden: het beeld blijft staan, het paneel scrolt zelf
+            const before = await evaluate(rectOf('#diag-dcs svg'));
+            await evaluate(`(() => { const c = HXApp.diagnosis.current(); const w = ['fouling','air','flooded','wear'].find((x) => x !== c); document.querySelector('#diag-inhoud [data-oorzaak="' + w + '"]').click(); })()`);
+            await sleep(80);
+            const after = await evaluate(rectOf('#diag-dcs svg'));
+            if (JSON.stringify(before) !== JSON.stringify(after) || (await evaluate('window.scrollY')) !== 0) problems.push(`${tag}: het DCS-beeld verschuift bij het beantwoorden`);
+            await inView('Diagnose: paneel na antwoord', '#diag-paneel');
+            await check(`${tag}: "Wat doe je?" zichtbaar in het paneel`, `(() => { const p = document.getElementById('diag-paneel').getBoundingClientRect(); const r = document.querySelector('#diag-terug .oef-doe').getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1; })()`);
+            if (w === 1366) await shotView('oefenen-diagnose-1366');
+            await evaluate(`document.querySelector('#diag-paneel [data-oefmode="dec"]').click()`);
+            await evaluate(`HXApp.decision.open(2)`);
+            await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="reduce"]').click()`);
+            await evaluate('window.scrollTo(0, 0)');
+            await sleep(80);
+            await wholeImage('Beslissen', '#besluit-dcs');
+            await inView('Beslissen: paneel', '#besluit-paneel');
+            if (w === 1366) await shotView('oefenen-beslissen-1366');
+            await evaluate(`document.querySelector('#besluit-paneel [data-oefmode="diag"]').click()`);
+            await check(`${tag}: terug naar Diagnose: terugkoppeling staat er nog`, `!document.getElementById('diag-terug').hidden && !!document.querySelector('#diag-inhoud .oef-optie.is-juist')`);
+          } else {
+            await inView('Diagnose (telefoon): DCS-beeld', '#diag-dcs svg');
+            await check(`${tag}: telefoon eerst het beeld, dan het paneel`, `document.getElementById('diag-paneel').getBoundingClientRect().top > document.getElementById('diag-dcs').getBoundingClientRect().bottom`);
+          }
+          const pos = await evaluate(headerPos);
+          if (pos !== ref) problems.push(`${tag}: kop verspringt in Oefenen na wisselen`);
+        }
         if (w === 1366) await shotView(`tab-${name}-1366`);
       }
     }
@@ -246,7 +290,7 @@ async function main() {
     console.log('Oefenen 1280 px:');
     await evaluate(`HXApp.diagnosis.newRound(7)`);
     await check('diagnose: 8 situaties, elke oorzaak twee keer', `(() => { const d = HXApp.diagnosis.state().deck; return d.length === 8 && ['fouling','air','flooded','wear'].every((c) => d.filter((x) => x === c).length === 2); })()`);
-    await check('diagnose: DCS-beeld en 7 trends', `!!document.querySelector('#diag-inhoud .oef-dcs [data-tag="pt102"]') && document.querySelectorAll('#diag-inhoud .oef-trend svg').length === 7`);
+    await check('diagnose: DCS-beeld en 7 trends', `!!document.querySelector('#diag-dcs [data-tag="pt102"]') && document.querySelectorAll('#diag-trends .oef-trend svg').length === 7`);
     await check('diagnose: geen oorzaak verklapt', `!/Vervuiling in de pijpen|Lucht in de mantel|blijft in de mantel staan|Versleten pompwaaier/.test(document.querySelector('#diag-inhoud').textContent.replace(document.querySelector('#diag-inhoud .oef-keuze').textContent, ''))`);
     await shot('oefenen-diagnose-vraag');
     // Eerste situatie fout beantwoorden: terugkoppeling met doorslaggevend instrument en verwachting
@@ -269,14 +313,12 @@ async function main() {
       await check(`beslissen situatie ${i + 1}: beste keuze ${expectedBest[i]}`, `HXApp.decision.best(${i}) === '${expectedBest[i]}'`);
       await evaluate(`HXApp.decision.open(${i})`);
       await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="${expectedBest[i]}"]').click()`);
-      await check(`beslissen situatie ${i + 1}: oordeel en grafiek`, `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent) && !!document.querySelector('#besluit-inhoud .dec-plot svg')`);
+      await check(`beslissen situatie ${i + 1}: oordeel en grafiek`, `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent) && !!document.querySelector('#besluit-grafiek .dec-plot svg')`);
       await check(`beslissen situatie ${i + 1}: geen NaN of ontbrekende tekst`, `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('besluit').textContent)`);
     }
     await check('beslissen: geen keuze "stoomdruk verhogen" meer, wel de uitleg', `!document.querySelector('[data-keuze="raise"]') && /veiligheidsklep/.test(document.getElementById('besluit').textContent)`);
     await evaluate(`HXApp.decision.open(2)`);
     await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="reduce"]').click()`);
-    await evaluate(`HXApp.diagnosis.newRound(7)`);
-    await evaluate(`document.getElementById('besluit').scrollIntoView()`);
     await shot('oefenen-beslissen');
 
     console.log('Lesboek 1280 px:');

@@ -176,7 +176,7 @@ button, input { font: inherit; color: inherit; }
 :root { --kop-h: 57px; --scherm-h: calc(100vh - var(--kop-h)); }
 @supports (height: 100dvh) { :root { --scherm-h: calc(100dvh - var(--kop-h)); } }
 main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
-#paneel-lesboek, #paneel-oefenen { max-width: 1280px; margin: 0 auto; }
+#paneel-lesboek { max-width: 1280px; margin: 0 auto; }
 .paneel[hidden] { display: none; }
 [id] { scroll-margin-top: calc(var(--kop-h) + 8px); }
 .kaart {
@@ -534,7 +534,6 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
 .oefening p { margin: 0 0 8px; }
 .oef-kop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--tekst-zacht); margin-bottom: 8px; }
 .oef-kop strong { color: var(--tekst); }
-.oef-dcs svg { max-width: 900px; }
 .oef-trends { display: grid; gap: 10px; }
 .oef-trend { margin: 0; min-width: 0; }
 .oef-trend figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--tekst-zacht); margin-bottom: 2px; }
@@ -577,8 +576,7 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
   .tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
   .tab { flex: 1 0 auto; height: 44px; padding: 0 10px; }
 }
-/* Diagnose op een smal scherm: DCS-beeld leesbaar houden, binnen het kader horizontaal schuiven */
-@media (max-width: 640px) { .oef-dcs svg { min-width: 640px; } }
+
 
 /* Lestabel met lopende tekst (acties in H9) */
 .tabelscroll .lestabel--tekst td { white-space: normal; text-align: left; min-width: 14rem; }
@@ -597,3 +595,31 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
 .info .wetzin strong { color: var(--wet); }
 .info .info__meer { margin-top: 6px; }
 .info .nu { margin-top: 6px; }
+
+/* ---- Oefenen: zelfde indeling als Schema. Links het DCS-beeld op schermhoogte met de trends
+   eronder; rechts een vast paneel met de oefening dat zelf scrolt. Telefoon: beeld, paneel, trends. ---- */
+.oef-indeling[hidden] { display: none; }
+.oef-indeling {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte);
+  grid-template-areas: "beeld" "paneel" "onder";
+}
+.oef-indeling > .kaart { margin-bottom: 0; }
+.oef-beeld { grid-area: beeld; }
+.oef-onder { grid-area: onder; }
+.oef-paneel { grid-area: paneel; }
+.oef-schakel { display: flex; gap: 6px; margin-bottom: 12px; }
+.oef-schakel .knop[aria-pressed='true'] { background: var(--accent); border-color: var(--accent-rand); color: var(--tekst-omgekeerd); }
+.oef-paneel .oef-keuze { flex-direction: column; align-items: stretch; }
+.oef-paneel .oef-optie { width: 100%; }
+@media (min-width: 1000px) {
+  .oef-indeling {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+    grid-template-areas: "beeld paneel" "onder paneel";
+    align-items: start;
+  }
+  .oef-beeld { display: flex; flex-direction: column; height: calc(var(--scherm-h) - 2 * var(--ruimte)); min-height: 420px; }
+  .oef-paneel {
+    position: sticky; top: calc(var(--kop-h) + var(--ruimte));
+    max-height: calc(var(--scherm-h) - 2 * var(--ruimte)); overflow-y: auto; overscroll-behavior: contain;
+  }
+}

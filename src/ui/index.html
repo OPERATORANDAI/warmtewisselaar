@@ -95,14 +95,42 @@
   </section>
 
   <section id="paneel-oefenen" class="paneel" role="tabpanel" aria-labelledby="tab-oefenen" hidden>
-    <section class="kaart oefening" id="diag" aria-labelledby="diag-titel">
-      <h2 class="kaart__titel" id="diag-titel" data-i18n="oef.diag.title"></h2>
-      <div id="diag-inhoud"></div>
-    </section>
-    <section class="kaart oefening" id="besluit" aria-labelledby="besluit-titel">
-      <h2 class="kaart__titel" id="besluit-titel" data-i18n="oef.dec.title"></h2>
-      <div id="besluit-inhoud"></div>
-    </section>
+    <div class="oef-indeling" id="diag">
+      <div class="kaart oef-beeld">
+        <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="oef.diag.dcs"></h2></div>
+        <div class="procesvak procesvak--vul oef-dcs" id="diag-dcs"></div>
+      </div>
+      <div class="kaart oef-onder">
+        <h2 class="kaart__titel" data-i18n="oef.diag.trends"></h2>
+        <div class="oef-trends" id="diag-trends"></div>
+      </div>
+      <aside class="kaart oef-paneel" id="diag-paneel" aria-labelledby="diag-titel">
+        <div class="oef-schakel" role="group" data-i18n-aria="oef.mode">
+          <button type="button" class="knop knop--klein" data-oefmode="diag" aria-pressed="true" data-i18n="oef.mode.diag"></button>
+          <button type="button" class="knop knop--klein" data-oefmode="dec" aria-pressed="false" data-i18n="oef.mode.dec"></button>
+        </div>
+        <h2 class="kaart__titel" id="diag-titel" data-i18n="oef.diag.title"></h2>
+        <div id="diag-inhoud"></div>
+      </aside>
+    </div>
+    <div class="oef-indeling" id="besluit" hidden>
+      <div class="kaart oef-beeld">
+        <div class="kaart__kop"><h2 class="kaart__titel" data-i18n="oef.dec.dcs"></h2></div>
+        <div class="procesvak procesvak--vul oef-dcs" id="besluit-dcs"></div>
+      </div>
+      <div class="kaart oef-onder">
+        <h2 class="kaart__titel" data-i18n="oef.dec.plotTitle"></h2>
+        <div id="besluit-grafiek"></div>
+      </div>
+      <aside class="kaart oef-paneel" id="besluit-paneel" aria-labelledby="besluit-titel">
+        <div class="oef-schakel" role="group" data-i18n-aria="oef.mode">
+          <button type="button" class="knop knop--klein" data-oefmode="diag" aria-pressed="false" data-i18n="oef.mode.diag"></button>
+          <button type="button" class="knop knop--klein" data-oefmode="dec" aria-pressed="true" data-i18n="oef.mode.dec"></button>
+        </div>
+        <h2 class="kaart__titel" id="besluit-titel" data-i18n="oef.dec.title"></h2>
+        <div id="besluit-inhoud"></div>
+      </aside>
+    </div>
   </section>
 </main>
 

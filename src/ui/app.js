@@ -1390,20 +1390,19 @@
     if (!sit) { host.innerHTML = ''; return; }
     const now = sit.points[sit.points.length - 1];
     const done = diag.index + (diag.answered ? 1 : 0);
+    // Links: DCS-beeld en trends (het beeld blijft staan); rechts: het paneel met de oefening
+    if (!$('#diag-dcs svg')) $('#diag-dcs').innerHTML = processSvg('oefd');
+    updateDcsTags($('#diag-dcs'), now);
+    renderDiagTrends($('#diag-trends'), sit.points);
+    $('#diag-paneel').scrollTop = 0;
     host.innerHTML = `
       <div class="oef-kop"><span>${esc(t('oef.diag.progress', { n: diag.index + 1, total: ROUND }))}</span>
         <strong id="diag-score">${esc(t('oef.diag.score', { score: diag.score, done }))}</strong></div>
       <p>${esc(t('oef.diag.intro'))}</p>
-      <h3>${esc(t('oef.diag.dcs'))}</h3>
-      <div class="procesvak oef-dcs">${processSvg('oef')}</div>
-      <h3>${esc(t('oef.diag.trends'))}</h3>
-      <div class="oef-trends"></div>
       <fieldset class="oef-keuze"><legend>${esc(t('oef.diag.question'))}</legend>
         ${CAUSES.map((c) => `<button type="button" class="knop oef-optie" data-oorzaak="${c}">${esc(t('cause.' + c))}</button>`).join('')}
       </fieldset>
       <div class="oef-terug" id="diag-terug" hidden></div>`;
-    updateDcsTags(host.querySelector('.oef-dcs'), now);
-    renderDiagTrends(host.querySelector('.oef-trends'), sit.points);
   }
 
   function answerDiag(choice) {
@@ -1440,10 +1439,16 @@
       <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(9)} · ${lessonLink(CAUSE_LESSON[sit.cause])}</p>
       <button type="button" class="knop knop--primair" id="diag-verder">${esc(t(last ? 'oef.diag.finish' : 'oef.diag.next'))}</button>`;
     $('#diag-score').textContent = t('oef.diag.score', { score: diag.score, done: diag.index + 1 });
+    showInPanel($('#diag-paneel'), fb);
+  }
+
+  /** Scrol het rechterpaneel (niet de pagina) naar de terugkoppeling; het beeld blijft staan. */
+  function showInPanel(pane, el) {
+    if (pane.scrollHeight > pane.clientHeight + 1) pane.scrollTop = Math.max(0, el.offsetTop - pane.offsetTop - 8);
   }
 
   function advanceDiag() {
-    if (diag.index < ROUND - 1) { diag.index++; nextSituation(); $('#diag').scrollIntoView({ block: 'start' }); return; }
+    if (diag.index < ROUND - 1) { diag.index++; nextSituation(); if (window.scrollY > 0) window.scrollTo(0, 0); return; }
     diag.current = null;
     $('#diag-inhoud').innerHTML = `<p class="oef-eind">${esc(t('oef.diag.done', { score: diag.score, total: ROUND }))}</p>
       <button type="button" class="knop knop--primair" id="diag-opnieuw">${esc(t('oef.diag.again'))}</button>`;
@@ -1521,7 +1526,8 @@
   function renderDecision() {
     const c = decCase();
     const p = base()[c.day].p;
-    const vals = ['pt102', 'valve', 'tt101', 'ft103', 'pdt104', 'q'].map((k) => `<div><dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd></div>`).join('');
+    if (!$('#besluit-dcs svg')) $('#besluit-dcs').innerHTML = processSvg('oefb');
+    updateDcsTags($('#besluit-dcs'), p);
     let result = '';
     if (dec.choice) {
       const o = decisionOutcomes(c);
@@ -1549,7 +1555,6 @@
           { pts: o.clean.pts.map((q, i) => (q ? [i, q.tt101] : null)).filter(Boolean), cls: 'lijn--3' },
         ],
       };
-      const legend = DEC_KEYS.map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel(k))}</li>`).join('');
       result = `
         <div class="oef-terug ${v[dec.choice] === 'best' ? 'is-goed' : v[dec.choice] === 'bad' ? 'is-fout' : ''}">
           <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
@@ -1562,26 +1567,30 @@
           <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colLoss'))}</th>
           <th scope="col">${esc(t('oef.dec.colVerdict'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="hint">${esc(t('oef.dec.lossHint', { f: vars.f, cd: vars.cd }))}</p>
-        <div class="dec-plot"></div>
-        <ul class="legenda">${legend}</ul>
         <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(8)} · ${lessonLink(9)}</p>`;
     }
     $('#besluit-inhoud').innerHTML = `
       <p>${esc(t('oef.dec.intro'))}</p>
       <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: c.day }))}</strong> ${esc(t('oef.dec.planned', { plan: c.plannedIn }))}</p>
-      <dl class="nu lab__waarden">${vals}</dl>
       <fieldset class="oef-keuze"><legend>${esc(t('oef.dec.question'))}</legend>
         ${DEC_KEYS.map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel(k))}</button>`).join('')}
       </fieldset>
       ${result}
       <button type="button" class="knop" id="besluit-ander">${esc(t('oef.dec.other'))}</button>`;
-    const plotHost = document.querySelector('#besluit-inhoud .dec-plot');
-    if (plotHost) {
+    // Onder het beeld: de gevolgen voor TT-101 (pas na een keuze)
+    const g = $('#besluit-grafiek');
+    if (dec.choice) {
       const P = dec.plot;
-      plotGrid(plotHost, [(w, h) => miniPlot({
+      g.innerHTML = `<div class="dec-plot"></div><ul class="legenda">${DEC_KEYS.map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel(k))}</li>`).join('')}</ul>`;
+      plotGrid(g.querySelector('.dec-plot'), [(w, h) => miniPlot({
         w, h: Math.max(h, 230), x: [0, P.H], y: [P.lo, P.hi], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
         aria: t('oef.dec.plotAria'), lines: P.lines, hlines: [{ y: P.sp, label: t('trend.setpoint'), left: true }],
       })], 300);
+      const fb = document.querySelector('#besluit-inhoud .oef-terug');
+      if (fb) showInPanel($('#besluit-paneel'), fb);
+    } else {
+      g.innerHTML = `<p class="hint">${esc(t('oef.dec.plotEmpty'))}</p>`;
+      $('#besluit-paneel').scrollTop = 0;
     }
   }
 
@@ -1591,10 +1600,25 @@
     renderDecision();
   }
 
+  // Diagnose of Beslissen: elk met het beeld links en het eigen paneel rechts
+  let oefMode = 'diag';
+  function setExerciseMode(mode) {
+    oefMode = mode === 'dec' ? 'dec' : 'diag';
+    $('#diag').hidden = oefMode !== 'diag';
+    $('#besluit').hidden = oefMode !== 'dec';
+    document.querySelectorAll('[data-oefmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.oefmode === oefMode)));
+    // Diagnose blijft staan zoals hij was (ook de terugkoppeling); Beslissen opnieuw tekenen voor de juiste breedte
+    if (exercisesReady && oefMode === 'dec') renderDecision();
+  }
+
   let exercisesReady = false;
   function openExercises() {
-    if (exercisesReady) { if (diag.current) renderDiag(); return; }
+    if (exercisesReady) { setExerciseMode(oefMode); return; }
     exercisesReady = true;
+    $('#paneel-oefenen').addEventListener('click', (ev) => {
+      const m = ev.target.closest('[data-oefmode]');
+      if (m) setExerciseMode(m.dataset.oefmode);
+    });
     $('#diag-inhoud').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-oorzaak]');
       if (b) answerDiag(b.dataset.oorzaak);
@@ -1608,18 +1632,19 @@
     });
     newRound();
     newDecision(0);
+    setExerciseMode(oefMode);
   }
 
   // Voor tests en screenshots
   const DIAG_API = {
-    newRound: (seed) => { setTab('oefenen'); newRound(seed); },
+    newRound: (seed) => { setTab('oefenen'); setExerciseMode('diag'); newRound(seed); },
     answer: (c) => answerDiag(c),
     next: () => advanceDiag(),
     current: () => (diag.current ? diag.current.cause : null),
     state: () => ({ index: diag.index, score: diag.score, deck: diag.deck.slice(), answered: diag.answered }),
   };
   const DEC_API = {
-    open: (index) => { setTab('oefenen'); newDecision(index); },
+    open: (index) => { setTab('oefenen'); setExerciseMode('dec'); newDecision(index); },
     choose: (k) => { dec.choice = k; renderDecision(); },
     best: (index) => decisionAdvice(DEC.cases[index]).best,
     count: () => DEC.cases.length,
