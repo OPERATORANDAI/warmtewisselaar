@@ -8,8 +8,8 @@ const I18N = require('../src/i18n.js');
 const { buildHtml, OUT } = require('../scripts/build.js');
 
 const ROOT = path.join(__dirname, '..');
-const app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
-const template = fs.readFileSync(path.join(ROOT, 'src/ui/index.html'), 'utf8');
+const app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8').replace(/\r\n/g, '\n');   // ook bij een checkout met CRLF
+const template = fs.readFileSync(path.join(ROOT, 'src/ui/index.html'), 'utf8').replace(/\r\n/g, '\n');   // ook bij een checkout met CRLF
 const nl = I18N.get('nl');
 
 test('elke t()-sleutel in de app bestaat in de taaltabel', () => {

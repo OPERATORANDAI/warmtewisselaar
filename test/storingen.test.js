@@ -139,7 +139,7 @@ test('de acties in hoofdstuk 9 zijn dezelfde als in de diagnose-oefening', () =>
 });
 
 test('docs/wetten.md beschrijft de storingen en de lagere doorzet [W13]–[W16]', () => {
-  const wetten = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'docs', 'wetten.md'), 'utf8');
+  const wetten = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'docs', 'wetten.md'), 'utf8').replace(/\r\n/g, '\n');
   for (const w of ['W13', 'W14', 'W15', 'W16']) assert.ok(wetten.includes(`## [${w}]`), w);
 });
 

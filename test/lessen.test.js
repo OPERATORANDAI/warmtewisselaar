@@ -7,8 +7,8 @@ const path = require('node:path');
 const LESSONS = require('../src/i18n-lessen.js');
 
 const ROOT = path.join(__dirname, '..');
-const app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
-const wetten = fs.readFileSync(path.join(ROOT, 'docs/wetten.md'), 'utf8');
+const app = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8').replace(/\r\n/g, '\n');   // ook bij een checkout met CRLF
+const wetten = fs.readFileSync(path.join(ROOT, 'docs/wetten.md'), 'utf8').replace(/\r\n/g, '\n');   // ook bij een checkout met CRLF
 const nl = LESSONS.get('nl');
 const BASIS = ['see', 'happens', 'lawText', 'do'];
 
