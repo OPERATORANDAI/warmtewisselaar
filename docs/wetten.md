@@ -1,7 +1,7 @@
 # Natuurwetten en formules — E-101
 
 Elk onderwerp in de leermodule hoort bij één of meer van onderstaande wetten.
-De nummers **[W1]..[W12]** komen terug in `src/model.js` en in de tests.
+De nummers **[W1]..[W15]** komen terug in `src/model.js` en in de tests.
 
 Afspraken:
 - Intern rekent het model in SI: Pa, K, W, kg/s, m, m³/s, s. Alleen voor
@@ -22,6 +22,11 @@ t ─► R_f(t) [W3] ─► δ, d_eff [W3] ─► systeemkromme ↔ pompkromme [
                      klepdebiet [W10, W11] = condensatie Q/r [W4] ─► p_mantel (PT-102)
                                                        │
                      regelaar TIC-101 → klepstand TV-101, begrensd 0–100 % [W12]
+
+Storingen (options.faults):
+  lucht y        ─► h_buiten↓ en T_s = T_sat((1−y)·p_mantel) [W13]          ─► PT-102↑, TT-106 iets onder T_sat
+  ondergelopen φ ─► deel φ·A_o alleen voelbare warmte, poolbalans [W14]     ─► PT-102↑, TT-106 ver onder T_sat
+  slijtage s     ─► H₀·(1 − s) in de pompkromme [W15], zelfde d_eff          ─► FT-103↓, PDT-104↓, Q↓
 ```
 
 ---
@@ -468,6 +473,148 @@ warmte naar het proces gaat (Q = ṁ·c_p·(SP − T_in) daalt evenredig met ṁ
 
 ---
 
+## [W13] Lucht en inerte gassen in de mantel — wet van Dalton en gasfilm
+
+**Wet van Dalton:** in een mengsel van gassen is de totale druk de som van de
+partiële drukken. PT-102 meet de totale druk. De stoom condenseert bij de
+verzadigingstemperatuur van zijn **eigen** partiële druk.
+
+```
+p_stoom   = (1 − y)·p_mantel                      (y = molfractie inert gas bij de wand)
+T_s       = T_sat(p_stoom)  <  T_sat(p_mantel)    [W5]
+```
+
+**Gasfilm als extra weerstand:** de stoom stroomt naar de koude wand en condenseert
+daar. De lucht blijft achter en vormt een laagje waar de stoom doorheen moet
+diffunderen. Dat laagje is een weerstand in serie met de condensaatfilm ([W2]).
+Het model neemt die weerstand evenredig met y:
+
+```
+1/h_eff = 1/h_buiten + (y/y_half)/h_buiten     →     h_eff = h_buiten / (1 + y/y_half)
+```
+
+| Symbool | Betekenis | Eenheid | Demo |
+|---|---|---|---|
+| y | aandeel inert gas (molfractie) | – | 0–0,10 (schuif), tabel H9: 0,05 |
+| y_half | aandeel waarbij h_buiten halveert | – | 0,01 |
+| h_eff | condensatiecoëfficiënt met inert gas | W/(m²·K) | 8 000 → 1 333 bij y = 0,05 |
+
+**Gedrag (dag 0, y = 0,05):** U_o daalt, dus de regelaar heeft een hogere T_s
+nodig. Daarbovenop moet de totale druk nog (1 − y)⁻¹ hoger dan p_sat(T_s).
+PT-102 stijgt van 2,41 naar 4,06 bar(a). TV-101 gaat iets verder open
+(50,6 → 51,7 %), want bij een hogere manteldruk laat de klep per % minder stoom door.
+FT-103, PDT-104 en Q veranderen niet. Het condensaat (TT-106) is 142,3 °C, terwijl
+bij PT-102 126,2 → 144,2 °C hoort: **1,8 K onderkoeling**.
+
+**Geldigheid:** y_half = 0,01 is een zelfgekozen demo-instelling in de orde van wat
+de literatuur noemt (al ongeveer 1 % lucht verlaagt de condensatie sterk). In
+werkelijkheid hoopt lucht zich op op de koudste plek en hangt het effect af van de
+ontluchting en de stroming in de mantel. Het model neemt y uniform. Het
+condensaat verlaat de mantel op T_s (de condenspot werkt ideaal, keuze 3).
+
+**Bron:** wet van Dalton (algemene thermodynamica); Othmer, D.F. (1929),
+*The condensation of steam*, Ind. Eng. Chem. 21, 576–583;
+Colburn, A.P. & Hougen, O.A. (1934), *Design of cooler condensers for mixtures of
+vapors with noncondensing gases*, Ind. Eng. Chem. 26, 1178–1182; VDI-Wärmeatlas,
+hoofdstuk over condensatie met inerte gassen.
+
+---
+
+## [W14] Ondergelopen oppervlak — voelbare warmte en energiebalans van de poel
+
+**Principe:** als de condenspot het condensaat niet goed afvoert, loopt de mantel
+onder. Op het ondergelopen deel (aandeel φ van A_o) condenseert geen stoom. Daar
+geeft stilstaand water alleen **voelbare warmte** af, met een veel lagere
+warmteoverdrachtscoëfficiënt dan condenserende stoom.
+
+Het model verdeelt de pijpen in twee stukken op het procespad:
+
+```
+stuk 1 (ondergelopen, φ·A_o):  bron = poel met temperatuur T_p, U_f met h_buiten = h_poel
+                               T₁ = T_p − (T_p − T_in)·exp(−U_f·φ·A_o/(ṁ·c_p))       [W1]
+                               Q_poel = ṁ·c_p·(T₁ − T_in)
+stuk 2 (condenserend, (1−φ)·A_o): bron = stoom op T_s
+                               T_uit = T_s − (T_s − T₁)·exp(−U_o·(1−φ)·A_o/(ṁ·c_p))   [W1]
+                               Q_cond = ṁ·c_p·(T_uit − T₁),   ṁ_stoom = Q_cond / r     [W4]
+energiebalans poel:            ṁ_stoom·c_w·(T_s − T_p) = Q_poel
+totaal:                        Q = ṁ_stoom·(r + c_w·(T_s − T_p))
+```
+
+Het condensaat stroomt door de poel en verlaat de mantel op T_p (TT-106). De
+balans daalt monotoon in T_p; het model vindt T_p met bisectie tussen T_in en T_s.
+De regelaar zoekt T_s (bisectie) zodat T_uit = SP.
+
+| Symbool | Betekenis | Eenheid | Demo |
+|---|---|---|---|
+| φ | aandeel ondergelopen oppervlak | – | 0–0,80 (schuif), tabel H9: 0,40 |
+| h_poel | staand condensaat → pijpwand (vrije convectie) | W/(m²·K) | 600 |
+| c_w | warmtecapaciteit condensaat | J/(kg·K) | 4 200 |
+| T_p | temperatuur van de poel = condensaat | K | |
+
+**Gedrag (dag 0, φ = 0,40):** er blijft minder condenserend oppervlak over, dus
+PT-102 stijgt van 2,41 naar 3,33 bar(a). De poel levert 61 kW voelbare warmte en
+koelt af tot 104,7 °C, terwijl bij PT-102 137,1 °C hoort: **32,4 K onderkoeling**.
+FT-103, PDT-104 en Q veranderen niet. TV-101 gaat iets dicht (50,6 → 48,3 %): een
+deel van de warmte komt uit het condensaat, dus er is minder stoom nodig. Vanaf
+ongeveer φ = 0,8 komt TV-101 op 100 % en zakt TT-101 onder setpoint.
+
+**Geldigheid:** de poel is goed gemengd (één temperatuur) en ligt aan de inlaatkant
+van het procespad. In werkelijkheid ligt het ondergelopen deel onderin de mantel en
+verdeelt het zich over alle passes; dat verandert de getallen, niet de richting.
+De mantel wordt stationair beschouwd: het waterniveau is constant.
+
+**Bron:** energiebalans (eerste hoofdwet); Kern, D.Q. (1950), *Process Heat Transfer*,
+McGraw-Hill, hoofdstuk over condensatie en ondergedompelde oppervlakken;
+Perry's *Chemical Engineers' Handbook*, sectie Heat Transfer (vrije convectie).
+
+---
+
+## [W15] Versleten pompwaaier — lagere pompkromme
+
+**Principe:** slijtage van de waaier (en een grotere spleet tussen waaier en huis)
+verlaagt de opvoerhoogte. Het model schaalt H₀ in de pompkromme van [W9]:
+
+```
+ΔP_pomp(V̇) = ρ·g·H₀·(1 − s)·(1 − (V̇/V̇_max)²)          (s = slijtage, aandeel H₀ dat verloren is)
+```
+
+| Symbool | Betekenis | Eenheid | Demo |
+|---|---|---|---|
+| s | verlies aan opvoerhoogte | – | 0–0,40 (schuif), tabel H9: 0,20 |
+
+**Gedrag (dag 0, s = 0,20):** de systeemkromme blijft gelijk, de pompkromme zakt.
+Het werkpunt schuift naar minder flow: FT-103 98,3 → 91,8 m³/h. Dezelfde pijp met
+minder flow geeft minder drukval ([W8]): PDT-104 0,77 → 0,68 bar. Q daalt evenredig
+met de massastroom (1 021 → 954 kW), want TT-101 blijft op setpoint. Er is minder
+stoom nodig: TV-101 50,6 → 47,2 %, PT-102 2,41 → 2,37 bar(a).
+
+**Het contrast met vervuiling:** bij vervuiling daalt FT-103 en **stijgt** PDT-104
+(nauwere pijp). Bij slijtage dalen ze **allebei**. De flow zakt zonder vernauwing,
+dus h_binnen daalt ook ([W7]).
+
+**Geldigheid:** het model laat V̇_max gelijk; in werkelijkheid verschuift ook de
+vorm van de kromme. De richting van FT-103 en PDT-104 hangt daar niet van af.
+
+**Bron:** Gülich, J.F., *Centrifugal Pumps*, Springer (slijtage en spleetverliezen);
+algemene pomptheorie zoals in [W9].
+
+---
+
+## Vergelijking van de oorzaken (demo-ernst, tabel H9)
+
+Uit `test/storingen.test.js`; het lesboek vult tabel H9 met dezelfde berekening.
+Referentie: schone E-101, dag 0. Richting met een drempel van 0,5 %.
+
+| Oorzaak | PT-102 | TV-101 | FT-103 | PDT-104 | Q | Onderkoeling |
+|---|---|---|---|---|---|---|
+| Geen (dag 0) | 2,41 bar(a) | 50,6 % | 98,3 m³/h | 0,77 bar | 1 021 kW | 0 K |
+| Vervuiling, dag 60 | 7,57 ↑ | 48,4 | 80,0 ↓ | 1,22 ↑ | 831 ↓ | 0 K |
+| Lucht, y = 0,05 | 4,06 ↑ | 51,7 | 98,3 = | 0,77 = | 1 021 = | 1,8 K |
+| Ondergelopen, φ = 0,40 | 3,33 ↑ | 48,3 | 98,3 = | 0,77 = | 1 021 = | 32,4 K |
+| Versleten waaier, s = 0,20 | 2,37 ↓ | 47,2 | 91,8 ↓ | 0,68 ↓ | 954 ↓ | 0 K |
+
+---
+
 ## Demogetallen (src/config.js)
 
 | Grootheid | Waarde |
@@ -480,6 +627,8 @@ warmte naar het proces gaat (Q = ṁ·c_p·(SP − T_in) daalt evenredig met ṁ
 | Pomp P-101 | H₀ 25 m, V̇_max 150 m³/h (ongewijzigd) |
 | Leidingen | k = 5,6·10⁷ Pa/(m³/s)² → E-101 schoon 65 % van de kringwrijving |
 | Klep TV-101 | Kv_max 34 m³/h, lineair, x_k = 0,45 → schoon 50,6 % open |
+| Storingen | y_half 0,01; h_poel 600 W/(m²·K); c_w 4 200 J/(kg·K); demo-ernst y 0,05, φ 0,40, s 0,20 |
+| Oefening Beslissen | reinigen 3 dagen uit bedrijf; verhoogde leidingdruk 12 bar(a) |
 
 Afgestemd gedrag: TV-101 op 100 % vanaf dag 129; circulatie −28 % tussen dag 0 en 150.
 

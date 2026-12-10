@@ -147,7 +147,7 @@ async function main() {
     await check('dag 150 alarm', `document.getElementById('status').classList.contains('status--alarm')`);
     await shot('schema-dag150');
     await ui.tab('simulator'); await ui.day(0);
-    await check('6 trends', `document.querySelectorAll('#trends .trend svg').length === 6`);
+    await check('7 trends', `document.querySelectorAll('#trends .trend svg').length === 7`);
     await check('TV-101-tag geen alarm op dag 0', `!document.querySelector('#dcs-svg [data-tag="tv101"]').classList.contains('is-alarm')`);
     await shot('simulator-dag000');
     await ui.day(150);
@@ -157,6 +157,62 @@ async function main() {
     await shot('simulator-dag150');
     await evaluate(`document.getElementById('reinigen').click()`);
     await check('reinigen: weer op setpoint', `!document.getElementById('status').classList.contains('status--alarm')`);
+
+    console.log('Simulator met storingen 1280 px:');
+    // Storing via het schuifje (zoals een gebruiker), dag 20 zonder reiniging
+    const fault = (id, v) => evaluate(`(() => { const i = document.getElementById('storing-${id}'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    const tagNum = (id) => `parseFloat(document.querySelector('#dcs-svg [data-tag="${id}"] text').textContent.replace(',', '.'))`;
+    await evaluate(`HXApp.reset()`); await ui.day(20);
+    const ref = await evaluate(`({ pt: ${tagNum('pt102')}, ft: ${tagNum('ft103')}, pdt: ${tagNum('pdt104')}, tt106: ${tagNum('tt106')} })`);
+    const now = () => evaluate(`({ pt: ${tagNum('pt102')}, ft: ${tagNum('ft103')}, pdt: ${tagNum('pdt104')}, tt106: ${tagNum('tt106')} })`);
+    await fault('air', 5);
+    let v = await now();
+    if (!(v.pt > ref.pt && v.ft === ref.ft && v.pdt === ref.pdt)) problems.push(`lucht: PT-102 omhoog, FT-103/PDT-104 gelijk verwacht, kreeg ${JSON.stringify(v)} t.o.v. ${JSON.stringify(ref)}`);
+    await check('lucht: storing in de statusbalk', `/Lucht in de mantel/.test(document.getElementById('status-storing').textContent)`);
+    await shot('simulator-storing-lucht');
+    await fault('air', 0); await fault('flooded', 40);
+    v = await now();
+    if (!(v.pt > ref.pt && v.ft === ref.ft && v.pdt === ref.pdt && v.tt106 < ref.tt106 - 20)) problems.push(`ondergelopen: verwachting niet gehaald, kreeg ${JSON.stringify(v)}`);
+    await shot('simulator-storing-condensaat');
+    await fault('flooded', 0); await fault('wear', 20);
+    v = await now();
+    if (!(v.pt < ref.pt && v.ft < ref.ft && v.pdt < ref.pdt)) problems.push(`versleten waaier: PT-102, FT-103 en PDT-104 omlaag verwacht, kreeg ${JSON.stringify(v)}`);
+    await shot('simulator-storing-waaier');
+    await evaluate(`document.getElementById('storingen-uit').click()`);
+    await check('alle storingen uit', `document.getElementById('status-storing').textContent === '' && Object.values(HXApp.state.faults).every((x) => x === 0)`);
+
+    console.log('Oefenen 1280 px:');
+    await evaluate(`HXApp.diagnosis.newRound(7)`);
+    await check('diagnose: 8 situaties, elke oorzaak twee keer', `(() => { const d = HXApp.diagnosis.state().deck; return d.length === 8 && ['fouling','air','flooded','wear'].every((c) => d.filter((x) => x === c).length === 2); })()`);
+    await check('diagnose: DCS-beeld en 7 trends', `!!document.querySelector('#diag-inhoud .oef-dcs [data-tag="pt102"]') && document.querySelectorAll('#diag-inhoud .oef-trend svg').length === 7`);
+    await check('diagnose: geen oorzaak verklapt', `!/Vervuiling in de pijpen|Lucht in de mantel|blijft in de mantel staan|Versleten pompwaaier/.test(document.querySelector('#diag-inhoud').textContent.replace(document.querySelector('#diag-inhoud .oef-keuze').textContent, ''))`);
+    await shot('oefenen-diagnose-vraag');
+    // Eerste situatie fout beantwoorden: terugkoppeling met doorslaggevend instrument en verwachting
+    const wrong = await evaluate(`(() => { const c = HXApp.diagnosis.current(); const w = ['fouling','air','flooded','wear'].find((x) => x !== c); document.querySelector('#diag-inhoud [data-oorzaak="' + w + '"]').click(); return w; })()`);
+    await check('diagnose fout: juiste en foute keuze gemarkeerd', `!!document.querySelector('#diag-inhoud .oef-optie.is-juist') && !!document.querySelector('#diag-inhoud .oef-optie.is-fout') && /Doorslaggevend/.test(document.getElementById('diag-terug').textContent)`);
+    await shot('oefenen-diagnose-terugkoppeling');
+    // Rest goed beantwoorden: score 7 van 8
+    for (let i = 1; i < 8; i++) {
+      await evaluate(`document.getElementById('diag-verder').click()`);
+      await evaluate(`document.querySelector('#diag-inhoud [data-oorzaak="' + HXApp.diagnosis.current() + '"]').click()`);
+      await check(`diagnose situatie ${i + 1}: geen NaN of ontbrekende tekst`, `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('diag').textContent)`);
+    }
+    await evaluate(`document.getElementById('diag-verder').click()`);
+    await check('diagnose: eindscore 7 van 8', `/7 van de 8/.test(document.getElementById('diag-inhoud').textContent)`);
+    void wrong;
+    // Beslissen: dag 115, reinigen is de beste keuze
+    await evaluate(`HXApp.decision.open(115)`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="clean"]').click()`);
+    await check('beslissen dag 115: reinigen is beste keuze', `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent) && !!document.querySelector('#besluit-inhoud .dec-plot svg')`);
+    await check('beslissen: geen NaN of ontbrekende tekst', `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('besluit').textContent)`);
+    await evaluate(`HXApp.decision.open(40)`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="continue"]').click()`);
+    await check('beslissen dag 40: doorgaan is beste keuze', `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent)`);
+    await evaluate(`HXApp.decision.open(115)`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="raise"]').click()`);
+    await evaluate(`HXApp.diagnosis.newRound(7)`);
+    await evaluate(`document.getElementById('besluit').scrollIntoView()`);
+    await shot('oefenen-beslissen');
 
     console.log('Lesboek 1280 px:');
     // Alle hoofdstukken: tekst volledig ingevuld, mini-interactie aanwezig, 2 + 1 toetsvragen.
@@ -206,6 +262,9 @@ async function main() {
     await check('390 px lesboek: geen horizontale overloop', `document.documentElement.scrollWidth <= 391 && window.innerWidth <= 391`);
     await check('390 px lesboek: hoofdstukkeuze zichtbaar', `getComputedStyle(document.getElementById('lessel').parentElement).display !== 'none'`);
     await shot('telefoon-lesboek-h5');
+    await evaluate(`HXApp.diagnosis.newRound(7)`);
+    await check('390 px oefenen: geen horizontale overloop', `document.documentElement.scrollWidth <= 391 && window.innerWidth <= 391`);
+    await shot('telefoon-oefenen-diagnose');
 
     cdp.close();
   } finally {

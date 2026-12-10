@@ -35,6 +35,7 @@
     <span class="status__label" id="status-label"></span>
     <span class="status__tekst" id="status-tekst"></span>
     <span class="status__regime" id="status-regime"></span>
+    <span class="status__storing" id="status-storing"></span>
     <span class="status__les" id="status-les"></span>
   </div>
 </section>
@@ -43,6 +44,7 @@
   <button type="button" role="tab" id="tab-schema" class="tab" aria-controls="paneel-schema" aria-selected="true" data-tab="schema" data-i18n="tab.schema"></button>
   <button type="button" role="tab" id="tab-simulator" class="tab" aria-controls="paneel-simulator" aria-selected="false" data-tab="simulator" data-i18n="tab.simulator" tabindex="-1"></button>
   <button type="button" role="tab" id="tab-lesboek" class="tab" aria-controls="paneel-lesboek" aria-selected="false" data-tab="lesboek" data-i18n="tab.lesboek" tabindex="-1"></button>
+  <button type="button" role="tab" id="tab-oefenen" class="tab" aria-controls="paneel-oefenen" aria-selected="false" data-tab="oefenen" data-i18n="tab.oefenen" tabindex="-1"></button>
 </nav>
 
 <main>
@@ -59,6 +61,11 @@
   </section>
 
   <section id="paneel-simulator" class="paneel" role="tabpanel" aria-labelledby="tab-simulator" hidden>
+    <section class="kaart storingen" aria-labelledby="storingen-titel">
+      <h2 class="kaart__titel" id="storingen-titel" data-i18n="fault.title"></h2>
+      <p class="hint" data-i18n="fault.hint"></p>
+      <div class="storingen__schuiven" id="storingen"></div>
+    </section>
     <div class="kpi" id="kpi" data-i18n-aria="sim.kpi"></div>
     <div class="sim-indeling">
       <div class="kaart kaart--dcs">
@@ -94,6 +101,17 @@
       </label>
       <article class="kaart les" id="les" aria-live="polite"></article>
     </div>
+  </section>
+
+  <section id="paneel-oefenen" class="paneel" role="tabpanel" aria-labelledby="tab-oefenen" hidden>
+    <section class="kaart oefening" id="diag" aria-labelledby="diag-titel">
+      <h2 class="kaart__titel" id="diag-titel" data-i18n="oef.diag.title"></h2>
+      <div id="diag-inhoud"></div>
+    </section>
+    <section class="kaart oefening" id="besluit" aria-labelledby="besluit-titel">
+      <h2 class="kaart__titel" id="besluit-titel" data-i18n="oef.dec.title"></h2>
+      <div id="besluit-inhoud"></div>
+    </section>
   </section>
 </main>
 

@@ -510,3 +510,58 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   .lesvolg { justify-content: stretch; }
   .lesvolg > * { flex: 1 1 100%; justify-content: center; }
 }
+
+/* ---- Storingsmenu (simulator) ---- */
+.storingen__schuiven { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 20px; align-items: end; }
+.storingen__schuiven .knop { justify-self: start; }
+.storingen__schuiven output { white-space: nowrap; }
+.status__storing { font-weight: 700; color: var(--alarm); }
+.status__storing:empty { display: none; }
+
+/* ---- Oefenen ---- */
+.oefening h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.oefening p { margin: 0 0 8px; }
+.oef-kop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--tekst-zacht); margin-bottom: 8px; }
+.oef-kop strong { color: var(--tekst); }
+.oef-dcs svg { max-width: 900px; }
+.oef-trends { display: grid; gap: 10px; }
+.oef-trend { margin: 0; min-width: 0; }
+.oef-trend figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--tekst-zacht); margin-bottom: 2px; }
+.oef-trend figcaption strong { color: var(--tekst); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oef-keuze { border: none; padding: 0; margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.oef-keuze legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.oef-optie { white-space: normal; text-align: left; }
+.oef-optie[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.oef-optie.is-juist { background: var(--wet-zacht); border-color: var(--wet); }
+.oef-optie.is-juist::after { content: " ✓"; color: var(--wet); font-weight: 700; }
+.oef-optie.is-fout { background: var(--alarm-vlak); border-color: var(--alarm); }
+.oef-optie.is-fout::after { content: " ✗"; color: var(--alarm); font-weight: 700; }
+.oef-optie:disabled { cursor: default; color: var(--tekst); }
+.oef-terug { padding: 10px 12px; border-radius: var(--radius); background: var(--vlak-diep); border: var(--rand) solid var(--vlak-rand); margin: 8px 0 12px; }
+.oef-terug.is-goed { border-color: var(--wet); }
+.oef-terug.is-goed .oef-oordeel { color: var(--wet); }
+.oef-terug.is-fout { border-color: var(--alarm); }
+.oef-terug.is-fout .oef-oordeel { color: var(--alarm); }
+.oef-oordeel { font-weight: 700; font-size: 1.05rem; }
+.oef-terug .lestabel { background: var(--vlak); }
+.oef-eind { font-size: 1.2rem; font-weight: 700; }
+.oef-situatie { margin-top: 4px; }
+.oefening .lab__waarden { margin-bottom: 4px; }
+.dec-tabel tr.is-gekozen th, .dec-tabel tr.is-gekozen td { background: var(--accent-zacht); }
+.oordeel--best { color: var(--wet); font-weight: 700; }
+.oordeel--bad { color: var(--alarm); font-weight: 700; }
+.dec-plot { display: grid; gap: 10px; margin-top: 8px; }
+.legenda { list-style: none; padding: 0; margin: 6px 0 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.875rem; }
+.legenda li { display: flex; align-items: center; gap: 6px; }
+.legenda__lijn { display: inline-block; width: 26px; height: 0; border-top: 2px solid var(--meet); }
+.legenda__lijn--2 { border-top: 2px dashed var(--tekst-zacht); }
+.legenda__lijn--3 { border-top-color: var(--schema-pitch); }
+#besluit-ander { margin-top: 4px; }
+
+/* Vier tabbladen op een smal scherm: compacter, en scrollen als het toch niet past */
+@media (max-width: 480px) {
+  .tabs { gap: 2px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+  .tab { padding: 10px 10px; flex: 0 0 auto; }
+}
+/* Diagnose op een smal scherm: DCS-beeld leesbaar houden, binnen het kader horizontaal schuiven */
+@media (max-width: 640px) { .oef-dcs svg { min-width: 640px; } }

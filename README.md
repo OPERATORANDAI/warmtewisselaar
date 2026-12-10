@@ -8,18 +8,25 @@ waarom bij groeiende vervuiling:
 - de drukval over de wisselaar (PDT-104) stijgt en de circulatie (FT-103) zakt,
 - de stoomklep (TV-101) uiteindelijk op 100 % staat en het setpoint niet meer haalt,
 
-en hoe reinigen alles terugzet. Elk onderwerp is gekoppeld aan de natuurwet
+en hoe reinigen alles terugzet. Ook drie andere oorzaken zitten in het model: lucht in de
+mantel, condensaat dat blijft staan en een versleten pompwaaier. Zo leer je vervuiling van die
+oorzaken onderscheiden. Elk onderwerp is gekoppeld aan de natuurwet
 erachter: zie [docs/wetten.md](docs/wetten.md).
 
 Het eindproduct wordt één offline HTML-bestand. Een Engelse versie is voorzien.
 
 ## Status
 
-Het rekenmodel en de offline leermodule zijn klaar: een schema, een simulator en een lesboek
-met 10 hoofdstukken (VaPro A, met verdieping voor VaPro B). Open `dist/index.html` in een
+Het rekenmodel en de offline leermodule zijn klaar. Er zijn vier tabbladen:
+- een schema;
+- een simulator met een storingsmenu;
+- een lesboek met 10 hoofdstukken (VaPro A, met verdieping voor VaPro B);
+- Oefenen: diagnose (8 situaties met score) en beslissen (doorgaan, stoomdruk verhogen of reinigen). Open `dist/index.html` in een
 browser; er is geen internet of installatie nodig.
 
 ![Simulator op dag 150](docs/screenshots/simulator-dag150.png)
+
+![Diagnose-oefening met terugkoppeling](docs/screenshots/oefenen-diagnose-terugkoppeling.png)
 
 ## Gebruik
 

@@ -24,6 +24,7 @@
     cleanings: [],
     tab: 'schema',
     lesson: 0,
+    faults: { inertFraction: 0, floodedFraction: 0, impellerWear: 0 },
     selected: 'e101-pijpen',
     series: [],
     timer: null,
@@ -45,6 +46,7 @@
     pt102: ['bar', 2], ts: ['degC', 1], valve: ['pct', 1], steam: ['kgh', 0], ft103: ['m3h', 1],
     pdt104: ['barDiff', 2], q: ['kW', 0], tt101: ['degC', 1], tt105: ['degC', 1], sp: ['degC', 1],
     delta: ['mm', 2], deff: ['mm', 1], u: ['Wm2K', 0], hin: ['Wm2K', 0], velocity: ['ms', 2], pump: ['barDiff', 2],
+    tt106: ['degC', 1], sub: ['K', 1],
   };
 
   function fmt(key, p) {
@@ -72,7 +74,9 @@
         day, tsc,
         control: s.control, regime: s.valveRegime,
         pt102: M.units.paToBar(s.shellPressure),
-        ts: M.units.kToC(s.steamTemperature),
+        ts: M.units.kToC(s.shellSaturationTemperature),
+        tt106: M.units.kToC(s.condensateTemperature),
+        sub: s.shellSaturationTemperature - s.condensateTemperature,
         valve: s.valveOpening * 100,
         steam: M.units.kgsToKgh(s.steamFlow),
         ft103: M.units.m3sToM3h(s.flow),
@@ -93,7 +97,7 @@
     const out = [];
     for (let day = 0; day <= MAX_DAY; day++) {
       const tsc = daysSinceCleaning(day);
-      out.push(toPoint(M.solveSteadyState(CFG, { time: tsc * DAY }), day, tsc));
+      out.push(toPoint(M.solveSteadyState(CFG, { time: tsc * DAY, faults: state.faults }), day, tsc));
     }
     state.series = out;
   }
@@ -200,11 +204,12 @@
   ${instrument(mode, 'ft103', 230, 350, 'FT', '103', [230, 370, 230, 390])}
   ${instrument(mode, 'tt105', 372, 355, 'TT', '105', [352, 355, 320, 355])}
   ${instrument(mode, 'pdt104', 250, 220, 'PDT', '104', null)}
+  ${instrument(mode, 'tt106', 700, 312, 'TT', '106', [700, 332, 700, 352])}
 
   ${mode !== 'schema' ? [
     tag('tt101', 130, 36, 76), tag('tic101', 330, -26, 190), tag('pt102', 334, 108, 82),
     tag('tv101', 556, 100, 88), tag('ft103', 126, 340, 82), tag('tt105', 396, 345, 78),
-    tag('pdt104', 162, 210, 66), tag('q', 386, 312, 90), tag('trap', 636, 362, 84),
+    tag('pdt104', 162, 210, 66), tag('q', 386, 312, 90), tag('trap', 636, 362, 84), tag('tt106', 728, 302, 82),
   ].join('') : ''}
 </svg>`;
   }
@@ -225,6 +230,7 @@
     set('pdt104', fmt('pdt104', p));
     set('q', t('svg.q', { q: fmt('q', p) }));
     set('trap', fmt('steam', p));
+    set('tt106', fmt('tt106', p));
   }
 
   // ------------------------------------------------------------------
@@ -325,6 +331,7 @@
       range: (v) => { const sp = state.series[0].sp; return [Math.min(sp - 3, Math.min(...v) - 0.5), sp + 1]; },
       refs: () => [{ v: state.series[0].sp, label: 'trend.setpoint' }],
     },
+    { key: 'sub', les: 9, title: 'trend.sub', range: (v) => [0, Math.max(5, Math.max(...v) * 1.15)] },
   ];
 
   function saturatedRanges() {
@@ -470,6 +477,7 @@
     $('#status-regime').textContent = p.regime === 'CRITICAL' ? t('status.critical')
       : p.regime === 'SUBCRITICAL' ? t('status.subcritical') : '';
     $('#status-les').innerHTML = lessonLink(alarm ? 8 : 5);
+    $('#status-storing').textContent = faultSummary();
     $('#dag-uit').textContent = String(state.day);
     $('#sinds').textContent = t('ctrl.sinceCleaning', { days: p.tsc });
   }
@@ -547,8 +555,10 @@
     $('#paneel-schema').hidden = tab !== 'schema';
     $('#paneel-simulator').hidden = tab !== 'simulator';
     $('#paneel-lesboek').hidden = tab !== 'lesboek';
-    $('#bediening').hidden = tab === 'lesboek';
+    $('#paneel-oefenen').hidden = tab !== 'oefenen';
+    $('#bediening').hidden = tab === 'lesboek' || tab === 'oefenen';
     if (tab === 'lesboek') { stop(); renderLesson(); }
+    if (tab === 'oefenen') { stop(); openExercises(); }
     else if (/^#les-/.test(location.hash)) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// zonder history */ }
     }
@@ -565,12 +575,12 @@
   // ------------------------------------------------------------------
   // Lesboek: hoofdstukken uit src/i18n-lessen.js, getallen uit het model
   // ------------------------------------------------------------------
-  const TABS = ['schema', 'simulator', 'lesboek'];
+  const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
 
   // Onderdeel van het procesbeeld → hoofdstukken met meer uitleg
   const COMPONENT_LESSONS = {
     'e101-pijpen': [2, 3], 'e101-mantel': [1, 4], p101: [7], tv101: [5], condenspot: [0, 4],
-    tt105: [0, 1], tt101: [8], tic101: [8], pt102: [4, 9], ft103: [7], pdt104: [6],
+    tt105: [0, 1], tt101: [8], tic101: [8], pt102: [4, 9], ft103: [7], pdt104: [6], tt106: [9, 4],
   };
 
   function lessonLink(n, text) {
@@ -598,6 +608,30 @@
   }
   const u = (k, v, d) => t('unit.' + k, { v: num(v, d) });
   const rfx = (v) => t('unit.m2KW', { v: num(v * 1000, 2) + '·10⁻³' });
+
+  /**
+   * Tabel in H9: richting van PT-102, PDT-104, FT-103 en Q per oorzaak, uit het model
+   * (zelfde functie en demo-ernst als test/storingen.test.js), plus de onderkoeling.
+   */
+  function faultVars() {
+    const fd = CFG.faults.demo;
+    const ref = base()[0].s;
+    const cases = {
+      fouling: { time: fd.foulingDays * DAY },
+      air: { faults: { inertFraction: fd.inertFraction } },
+      flooded: { faults: { floodedFraction: fd.floodedFraction } },
+      wear: { faults: { impellerWear: fd.impellerWear } },
+    };
+    const ARROW = { UP: '↑', DOWN: '↓', SAME: '=' };
+    const out = {};
+    for (const [cause, opts] of Object.entries(cases)) {
+      const s = M.solveSteadyState(CFG, opts);
+      const d = M.signalDirections(ref, s);
+      for (const k of ['pt102', 'pdt104', 'ft103', 'q']) out[`sig_${cause}_${k}`] = ARROW[d[k]];
+      out[`sub_${cause}`] = u('K', s.shellSaturationTemperature - s.condensateTemperature, 1);
+    }
+    return out;
+  }
 
   /** Alle {plaatshouders} van het lesboek, opgemaakt met eenheid. Eén keer berekend. */
   let VARS = null;
@@ -634,7 +668,11 @@
     const share = s0.exchangerPressureDrop / s0.pumpPressure;
     const ratio = di / s150.effectiveDiameter;
     const sharePct = (s, r) => u('pct', r * s.U * 100, 0);
+    const fd = CFG.faults.demo;
     VARS = {
+      ...faultVars(),
+      foulDays: num(fd.foulingDays, 0), airPct: u('pct', fd.inertFraction * 100, 0),
+      floodPct: u('pct', fd.floodedFraction * 100, 0), wearPct: u('pct', fd.impellerWear * 100, 0),
       tin: u('degC', C(fl.inletTemperature), 0), sp: u('degC', C(fl.setpoint), 0), cp: u('JkgK', fl.heatCapacity, 0),
       n: String(ex.tubeCount), area: u('m2', s0.area, 1), len: u('m', ex.length, 0), di: u('mm', di * 1000, 0), diM: u('m', di, 3),
       header: u('bar', header / 1e5, 0), headerNum: num(header / 1e5, 0),
@@ -1210,6 +1248,356 @@
   };
 
   // ------------------------------------------------------------------
+  // Storingsmenu in de simulator [W13]–[W15]
+  // ------------------------------------------------------------------
+  // id → modelparameter, schuifbereik in %, stap
+  const FAULTS = [
+    { id: 'air', key: 'inertFraction', label: 'fault.air', max: 10, step: 0.5, dec: 1 },
+    { id: 'flooded', key: 'floodedFraction', label: 'fault.flooded', max: 80, step: 5, dec: 0 },
+    { id: 'wear', key: 'impellerWear', label: 'fault.wear', max: 40, step: 5, dec: 0 },
+  ];
+  const faultValue = (f, frac) => (frac > 0 ? u('pct', frac * 100, f.dec) : t('fault.offValue'));
+
+  function faultSummary() {
+    const on = FAULTS.filter((f) => state.faults[f.key] > 0);
+    if (!on.length) return '';
+    return t('fault.active', { list: on.map((f) => t('fault.item', { name: t('cause.' + f.id), value: faultValue(f, state.faults[f.key]) })).join(', ') });
+  }
+
+  function setFaults(faults) {
+    Object.assign(state.faults, faults || {});
+    FAULTS.forEach((f) => {
+      const i = document.getElementById(`storing-${f.id}`);
+      if (i) i.value = String(Math.round(state.faults[f.key] * 1000) / 10);
+      const o = document.getElementById(`storing-${f.id}-uit`);
+      if (o) o.textContent = faultValue(f, state.faults[f.key]);
+    });
+    recompute();
+    render();
+  }
+
+  function initFaultMenu() {
+    $('#storingen').innerHTML = FAULTS.map((f) =>
+      `<label class="labschuif" for="storing-${f.id}"><span class="labschuif__kop"><span>${esc(t(f.label))}</span>` +
+      `<output id="storing-${f.id}-uit" for="storing-${f.id}"></output></span>` +
+      `<input type="range" id="storing-${f.id}" data-fault="${f.key}" min="0" max="${f.max}" step="${f.step}" value="0"></label>`).join('') +
+      `<button type="button" class="knop" id="storingen-uit">${esc(t('fault.off'))}</button>`;
+    $('#storingen').addEventListener('input', (ev) => {
+      const k = ev.target.dataset.fault;
+      if (k) setFaults({ [k]: +ev.target.value / 100 });
+    });
+    $('#storingen-uit').addEventListener('click', () => setFaults({ inertFraction: 0, floodedFraction: 0, impellerWear: 0 }));
+    setFaults({});
+  }
+
+  // ------------------------------------------------------------------
+  // Oefenen: diagnose en beslissen
+  // ------------------------------------------------------------------
+  const CAUSES = ['fouling', 'air', 'flooded', 'wear'];
+  const CAUSE_FAULT = { air: 'inertFraction', flooded: 'floodedFraction', wear: 'impellerWear' };
+  const CAUSE_LESSON = { fouling: 6, air: 4, flooded: 1, wear: 7 };
+  const WINDOW = 30;            // dagen trend in de diagnose
+  const ROUND = 8;              // situaties per ronde
+  // Kleinste schaalbereik per trend: kleine rekenverschillen zien er dan vlak uit, zoals op een DCS
+  const DIAG_TRENDS = [
+    { key: 'pt102', span: 2 }, { key: 'valve', span: 20 }, { key: 'ft103', span: 20 }, { key: 'pdt104', span: 0.3 },
+    { key: 'q', span: 200 }, { key: 'tt101', span: 4 }, { key: 'sub', span: 10, zero: true },
+  ];
+
+  // Herhaalbaar toeval (mulberry32), zodat een ronde met een vaste seed te testen is
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let x = a;
+      x = Math.imul(x ^ (x >>> 15), x | 1);
+      x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const diag = { rand: rng(Date.now()), deck: [], index: 0, score: 0, answered: false, current: null };
+
+  function shuffle(arr, rand) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /** Eén situatie: een oorzaak met willekeurige ernst, achtergrondvervuiling en begindag. */
+  function makeSituation(cause, rand) {
+    const between = (a, b) => a + (b - a) * rand();
+    const sit = { cause };
+    if (cause === 'fouling') sit.start = Math.round(between(0, 40));
+    else {
+      sit.background = Math.round(between(10, 70));
+      sit.onset = Math.round(between(8, 20));
+      sit.severity = cause === 'air' ? between(0.03, 0.08) : cause === 'flooded' ? between(0.3, 0.6) : between(0.15, 0.35);
+    }
+    sit.points = [];
+    for (let i = 0; i <= WINDOW; i++) {
+      const opts = cause === 'fouling'
+        ? { time: (sit.start + i) * DAY }
+        : { time: sit.background * DAY, faults: i >= sit.onset ? { [CAUSE_FAULT[cause]]: sit.severity } : {} };
+      sit.points.push(toPoint(M.solveSteadyState(CFG, opts), i - WINDOW, i));
+    }
+    return sit;
+  }
+
+  function newRound(seed) {
+    if (seed !== undefined) diag.rand = rng(seed);
+    diag.deck = shuffle([...CAUSES, ...CAUSES], diag.rand);
+    diag.index = 0;
+    diag.score = 0;
+    nextSituation();
+  }
+
+  function nextSituation() {
+    diag.answered = false;
+    diag.current = makeSituation(diag.deck[diag.index], diag.rand);
+    renderDiag();
+  }
+
+  /** Teken grafieken op de echte breedte; cols = maximaal aantal kolommen. */
+  function plotGrid(host, cards, minW) {
+    const cw = host.clientWidth || 360;
+    const n = Math.max(1, Math.min(cards.length, Math.floor((cw + 10) / (minW + 10))));
+    host.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+    const w = Math.min(720, Math.floor((cw - (n - 1) * 10) / n) - 2);   // .mini is hoogstens 720 px breed
+    const h = Math.round(Math.min(220, Math.max(150, w * 0.52)));
+    host.innerHTML = cards.map((c) => c(w, h)).join('');
+  }
+
+  function renderDiagTrends(host, pts) {
+    plotGrid(host, DIAG_TRENDS.map((d) => (w, h) => {
+      const vals = pts.map((p) => p[d.key]);
+      const lo0 = Math.min(...vals), hi0 = Math.max(...vals);
+      const mid = (lo0 + hi0) / 2, half = Math.max((hi0 - lo0) * 0.6, d.span / 2);
+      let lo = mid - half, hi = mid + half;
+      if (d.zero || lo < 0) { lo = Math.max(0, lo); hi = Math.max(hi, lo + d.span); }
+      const svg = miniPlot({
+        w, h, x: [-WINDOW, 0], y: [lo, hi], xLabel: t('oef.diag.axis'), yLabel: '', aria: t(`trend.${d.key}`),
+        lines: [{ pts: pts.map((p) => [p.day, p[d.key]]) }],
+        dots: [{ x: 0, y: vals[vals.length - 1] }],
+      });
+      return `<figure class="oef-trend"><figcaption><span>${esc(t(`trend.${d.key}`))}</span><strong>${esc(fmt(d.key, pts[pts.length - 1]))}</strong></figcaption>${svg}</figure>`;
+    }), 260);
+  }
+
+  function arrowOf(key, a, b) {
+    if (key === 'sub') return b - a > 1 ? '↑' : a - b > 1 ? '↓' : '=';
+    const d = (b - a) / Math.abs(a);
+    return d > 0.005 ? '↑' : d < -0.005 ? '↓' : '=';
+  }
+
+  function renderDiag() {
+    const sit = diag.current;
+    const host = $('#diag-inhoud');
+    if (!sit) { host.innerHTML = ''; return; }
+    const now = sit.points[sit.points.length - 1];
+    const done = diag.index + (diag.answered ? 1 : 0);
+    host.innerHTML = `
+      <div class="oef-kop"><span>${esc(t('oef.diag.progress', { n: diag.index + 1, total: ROUND }))}</span>
+        <strong id="diag-score">${esc(t('oef.diag.score', { score: diag.score, done }))}</strong></div>
+      <p>${esc(t('oef.diag.intro'))}</p>
+      <h3>${esc(t('oef.diag.dcs'))}</h3>
+      <div class="procesvak oef-dcs">${processSvg('oef')}</div>
+      <h3>${esc(t('oef.diag.trends'))}</h3>
+      <div class="oef-trends"></div>
+      <fieldset class="oef-keuze"><legend>${esc(t('oef.diag.question'))}</legend>
+        ${CAUSES.map((c) => `<button type="button" class="knop oef-optie" data-oorzaak="${c}">${esc(t('cause.' + c))}</button>`).join('')}
+      </fieldset>
+      <div class="oef-terug" id="diag-terug" hidden></div>`;
+    updateDcsTags(host.querySelector('.oef-dcs'), now);
+    renderDiagTrends(host.querySelector('.oef-trends'), sit.points);
+  }
+
+  function answerDiag(choice) {
+    if (diag.answered || !diag.current) return;
+    const sit = diag.current;
+    diag.answered = true;
+    const ok = choice === sit.cause;
+    if (ok) diag.score++;
+    const first = sit.points[0];
+    const now = sit.points[sit.points.length - 1];
+    const rows = ['pt102', 'pdt104', 'ft103', 'q', 'valve', 'sub'].map((k) =>
+      `<tr><th scope="row">${esc(t('val.' + k))}</th><td>${esc(fmt(k, first))}</td><td>${esc(fmt(k, now))}</td><td>${arrowOf(k, first[k], now[k])}</td></tr>`).join('');
+    const last = diag.index === ROUND - 1;
+    document.querySelectorAll('#diag-inhoud .oef-optie').forEach((b) => {
+      b.disabled = true;
+      b.classList.toggle('is-juist', b.dataset.oorzaak === sit.cause);
+      b.classList.toggle('is-fout', b.dataset.oorzaak === choice && !ok);
+      b.setAttribute('aria-pressed', b.dataset.oorzaak === choice ? 'true' : 'false');
+    });
+    const fb = $('#diag-terug');
+    fb.hidden = false;
+    fb.classList.toggle('is-goed', ok);
+    fb.classList.toggle('is-fout', !ok);
+    fb.innerHTML = `
+      <p class="oef-oordeel">${esc(ok ? t('oef.diag.right') : t('oef.diag.wrong', { cause: t('cause.' + sit.cause) }))}</p>
+      <p><strong>${esc(t(`cause.${sit.cause}.key`))}</strong></p>
+      <p>${esc(t(`cause.${sit.cause}.why`))}</p>
+      ${ok ? '' : `<p>${esc(t('oef.diag.yourPick', { cause: t('cause.' + choice), expect: t(`cause.${choice}.expect`) }))}</p>`}
+      <div class="tabelscroll"><table class="lestabel"><caption>${esc(t('oef.diag.seen'))}</caption>
+        <thead><tr><th scope="col"></th><th scope="col">${esc(t('oef.diag.then'))}</th><th scope="col">${esc(t('oef.diag.now'))}</th><th scope="col">${esc(t('oef.diag.change'))}</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(9)} · ${lessonLink(CAUSE_LESSON[sit.cause])}</p>
+      <button type="button" class="knop knop--primair" id="diag-verder">${esc(t(last ? 'oef.diag.finish' : 'oef.diag.next'))}</button>`;
+    $('#diag-score').textContent = t('oef.diag.score', { score: diag.score, done: diag.index + 1 });
+  }
+
+  function advanceDiag() {
+    if (diag.index < ROUND - 1) { diag.index++; nextSituation(); $('#diag').scrollIntoView({ block: 'start' }); return; }
+    diag.current = null;
+    $('#diag-inhoud').innerHTML = `<p class="oef-eind">${esc(t('oef.diag.done', { score: diag.score, total: ROUND }))}</p>
+      <button type="button" class="knop knop--primair" id="diag-opnieuw">${esc(t('oef.diag.again'))}</button>`;
+  }
+
+  // ---- Beslissen ----
+  const DEC_DAYS = [40, 70, 95, 115, 135];
+  const DEC_H = 45;             // dagen vooruit
+  const dec = { day: null, choice: null, i: 0 };
+
+  function decisionOutcomes(D) {
+    const cd = CFG.demo.cleaningDays;
+    const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
+    const run = (fn) => Array.from({ length: DEC_H + 1 }, (_, i) => fn(i));
+    const solve = (c, tsc) => toPoint(M.solveSteadyState(c, { time: tsc * DAY }), 0, tsc);
+    const series = {
+      continue: run((i) => solve(CFG, D + i)),
+      raise: run((i) => solve(high, D + i)),
+      clean: run((i) => (i < cd ? null : solve(CFG, i - cd))),
+    };
+    const out = {};
+    for (const [k, pts] of Object.entries(series)) {
+      const on = pts.filter(Boolean);
+      out[k] = {
+        pts,
+        sat: pts.findIndex((p) => p && isSaturated(p)),
+        minTt: Math.min(...on.map((p) => p.tt101)),
+        heat: pts.reduce((a, p) => a + (p ? p.q : 0), 0) * 24 / 1000,   // MWh
+      };
+    }
+    return out;
+  }
+
+  // Dag waarop TV-101 op 100 % komt zonder reinigen, bij de gewone en de verhoogde leidingdruk
+  let SAT_DAYS = null;
+  function saturationDays() {
+    if (!SAT_DAYS) {
+      const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
+      let raised = -1;
+      for (let d = 0; d <= MAX_DAY && raised < 0; d++) if (M.solveSteadyState(high, { time: d * DAY }).control === 'VALVE_SATURATED') raised = d;
+      SAT_DAYS = { normal: base().findIndex((b) => isSaturated(b.p)), raised: raised < 0 ? MAX_DAY : raised };
+    }
+    return SAT_DAYS;
+  }
+
+  function verdicts(margin) {
+    if (margin >= 30) return { continue: 'best', clean: 'ok', raise: 'bad' };
+    return { clean: 'best', raise: 'ok', continue: 'bad' };
+  }
+
+  function renderDecision() {
+    const D = dec.day;
+    const p = base()[D].p;
+    const choiceLabel = {
+      continue: t('oef.dec.continue'),
+      raise: t('oef.dec.raise', { p: u('bar', CFG.demo.raisedHeaderPressure / 1e5, 0) }),
+      clean: t('oef.dec.clean', { d: CFG.demo.cleaningDays }),
+    };
+    const vals = ['pt102', 'valve', 'tt101', 'ft103', 'pdt104', 'q'].map((k) => `<div><dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd></div>`).join('');
+    let result = '';
+    if (dec.choice) {
+      const o = decisionOutcomes(D);
+      const day100 = saturationDays().normal;
+      const margin = day100 - D;
+      const v = verdicts(margin);
+      const when = (x) => (x.sat < 0 ? t('oef.dec.never', { h: DEC_H }) : x.sat === 0 ? t('oef.dec.now') : t('oef.dec.inDays', { d: x.sat }));
+      const rows = ['continue', 'raise', 'clean'].map((k) => `<tr class="${k === dec.choice ? 'is-gekozen' : ''}">
+        <th scope="row">${esc(choiceLabel[k])}</th><td>${esc(when(o[k]))}</td><td>${esc(u('degC', o[k].minTt, 1))}</td>
+        <td>${esc(u('MWh', o[k].heat, 0))}</td><td class="oordeel--${v[k]}">${esc(t('oef.dec.' + v[k]))}</td></tr>`).join('');
+      const advice = margin <= 0 ? t('oef.dec.adviceSat') : margin >= 30 ? t('oef.dec.adviceEarly', { margin }) : t('oef.dec.adviceLate', { margin });
+      const gain = Math.max(0, saturationDays().raised - day100);
+      const lines = [
+        { pts: o.continue.pts.map((q, i) => [i, q.q]) },
+        { pts: o.raise.pts.map((q, i) => [i, q.q]), cls: 'lijn--2' },
+        { pts: o.clean.pts.map((q, i) => [i, q ? q.q : 0]), cls: 'lijn--3' },
+      ];
+      const legend = ['continue', 'raise', 'clean'].map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel[k])}</li>`).join('');
+      result = `
+        <div class="oef-terug ${v[dec.choice] === 'best' ? 'is-goed' : v[dec.choice] === 'bad' ? 'is-fout' : ''}">
+          <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel[dec.choice], verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
+          <p>${esc(advice)}</p>
+          <p>${esc(t('oef.dec.raiseNote', { gain }))}</p>
+          <p>${esc(t('oef.dec.heatNote', { qDrop: u('pct', (1 - p.q / base()[0].p.q) * 100, 0) }))}</p>
+        </div>
+        <div class="tabelscroll"><table class="lestabel dec-tabel"><thead><tr>
+          <th scope="col">${esc(t('oef.dec.colChoice'))}</th><th scope="col">${esc(t('oef.dec.col100'))}</th>
+          <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colQ', { h: DEC_H }))}</th>
+          <th scope="col">${esc(t('oef.dec.colVerdict'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="dec-plot"></div>
+        <ul class="legenda">${legend}</ul>
+        <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(8)} · ${lessonLink(9)}</p>`;
+      dec.lines = lines;
+    }
+    $('#besluit-inhoud').innerHTML = `
+      <p>${esc(t('oef.dec.intro', { h: DEC_H }))}</p>
+      <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: D }))}</strong></p>
+      <dl class="nu lab__waarden">${vals}</dl>
+      <fieldset class="oef-keuze"><legend>${esc(t('oef.dec.question'))}</legend>
+        ${['continue', 'raise', 'clean'].map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel[k])}</button>`).join('')}
+      </fieldset>
+      ${result}
+      <button type="button" class="knop" id="besluit-ander">${esc(t('oef.dec.other'))}</button>`;
+    const plotHost = document.querySelector('#besluit-inhoud .dec-plot');
+    if (plotHost) {
+      const qMax = Math.max(...dec.lines.flatMap((l) => l.pts.map((q) => q[1])));
+      plotGrid(plotHost, [(w, h) => miniPlot({
+        w, h: Math.max(h, 230), x: [0, DEC_H], y: [0, qMax * 1.15], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
+        aria: t('oef.dec.plotAria'), lines: dec.lines,
+      })], 300);
+    }
+  }
+
+  function newDecision(day) {
+    dec.i = day !== undefined ? DEC_DAYS.indexOf(day) : (dec.i + 1) % DEC_DAYS.length;
+    if (dec.i < 0) dec.i = 0;
+    dec.day = day !== undefined ? day : DEC_DAYS[dec.i];
+    dec.choice = null;
+    renderDecision();
+  }
+
+  let exercisesReady = false;
+  function openExercises() {
+    if (exercisesReady) { if (diag.current) renderDiag(); return; }
+    exercisesReady = true;
+    $('#diag-inhoud').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-oorzaak]');
+      if (b) answerDiag(b.dataset.oorzaak);
+      if (ev.target.closest('#diag-verder')) advanceDiag();
+      if (ev.target.closest('#diag-opnieuw')) newRound();
+    });
+    $('#besluit-inhoud').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-keuze]');
+      if (b) { dec.choice = b.dataset.keuze; renderDecision(); }
+      if (ev.target.closest('#besluit-ander')) newDecision();
+    });
+    newRound();
+    newDecision(DEC_DAYS[0]);
+  }
+
+  // Voor tests en screenshots
+  const DIAG_API = {
+    newRound: (seed) => { setTab('oefenen'); newRound(seed); },
+    answer: (c) => answerDiag(c),
+    next: () => advanceDiag(),
+    current: () => (diag.current ? diag.current.cause : null),
+    state: () => ({ index: diag.index, score: diag.score, deck: diag.deck.slice(), answered: diag.answered }),
+  };
+  const DEC_API = { open: (day) => { setTab('oefenen'); newDecision(day); }, choose: (k) => { dec.choice = k; renderDecision(); } };
+
+  // ------------------------------------------------------------------
   // Opstarten
   // ------------------------------------------------------------------
   function applyStaticText() {
@@ -1261,6 +1649,7 @@
     });
 
     initLessons();
+    initFaultMenu();
     select(state.selected);
     setTab('schema');
     setDay(0);
@@ -1268,6 +1657,6 @@
     if (m) openLesson(+m[1]);
   }
 
-  window.HXApp = { setDay, setTab, select, clean, reset, openLesson, state };
+  window.HXApp = { setDay, setTab, select, clean, reset, openLesson, setFaults, diagnosis: DIAG_API, decision: DEC_API, state };
   init();
 })();

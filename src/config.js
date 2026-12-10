@@ -74,10 +74,22 @@
       criticalPressureDropRatio: 0.45, // x_k = F_γ·x_T → kritisch als p_mantel < 0,55·p_leiding
     },
 
+    // Storingen [W13]–[W15] (demo-instellingen, zelf gekozen)
+    faults: {
+      inertHalvingFraction: 0.01,   // - (aandeel inert gas waarbij h_buiten halveert; ordegrootte
+                                    //  uit de literatuur: al ~1 % lucht halveert de condensatie)
+      floodedCoefficient: 600,      // W/(m²·K), staand condensaat → pijp (vrije convectie water)
+      condensateHeatCapacity: 4200, // J/(kg·K), condensaat
+      // Ernst voor de vergelijkingstabel (H9) en de tests
+      demo: { inertFraction: 0.05, floodedFraction: 0.4, impellerWear: 0.2, foulingDays: 60 },
+    },
+
     // Demo-tijdas
     demo: {
       days: [0, 30, 60, 90, 120, 150],
       horizonDays: 180,
+      cleaningDays: 3,              // dagen uit bedrijf voor reinigen (oefening Beslissen)
+      raisedHeaderPressure: 12e5,   // Pa, stoomleiding verhoogd (oefening Beslissen)
     },
   };
 });

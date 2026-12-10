@@ -11,7 +11,7 @@ Licentie MIT, © 2026 Wouter de Weerd.
    Alleen algemene techniek en natuurwetten. Gebruik generieke ISA-tags.
 2. **Natuurwet bij elk onderwerp.** Elk onderwerp in de module wordt expliciet
    gekoppeld aan de geldende natuurwet en formule. Elke formule staat in
-   `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W12]).
+   `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W15]).
 3. **Taaltabel.** Alle schermtekst komt in een taaltabel, zodat er later een
    Engelse versie kan komen (`src/i18n.js` en, voor het lesboek, `src/i18n-lessen.js`). Het rekenmodel geeft alleen getallen en statuscodes
    terug (bijv. `VALVE_SATURATED`), nooit tekst.
@@ -33,7 +33,8 @@ Licentie MIT, © 2026 Wouter de Weerd.
 - **Code:** identifiers in het Engels, commentaar en documentatie in het Nederlands.
 - **Tags:** E-101 (warmtewisselaar), P-101 (circulatiepomp), TT-101 (uitlaattemperatuur,
   geregeld), TIC-101 (temperatuurregelaar), TV-101 (stoomklep), PT-102 (manteldruk),
-  FT-103 (circulatieflow), PDT-104 (drukval E-101), TT-105 (inlaattemperatuur).
+  FT-103 (circulatieflow), PDT-104 (drukval E-101), TT-105 (inlaattemperatuur),
+  TT-106 (condensaattemperatuur, voor de onderkoeling).
 
 ## Bevestigde modelkeuzes
 
@@ -51,6 +52,13 @@ Licentie MIT, © 2026 Wouter de Weerd.
     De manteldruk volgt uit het evenwicht klepdebiet = condensatie.
 11. Ideale stationaire regelaar, begrensd op 0–100 %. Een PI-regelaar kan later.
 12. Q en de circulatieflow worden altijd los teruggegeven naast T_uit.
+13. Lucht in de mantel [W13]: Dalton, T_s = T_sat((1 − y)·p_mantel), en een gasfilm in serie,
+    h_eff = h_buiten/(1 + y/y_half) met y_half = 0,01. Het condensaat verlaat de mantel op T_s.
+14. Ondergelopen oppervlak [W14]: het aandeel φ·A_o is het eerste stuk van het procespad. Een goed
+    gemengde poel (T_p, h_poel = 600) geeft alleen voelbare warmte. Poolbalans
+    ṁ_stoom·c_w·(T_s − T_p) = Q_poel, met bisectie op T_p. Het condensaat verlaat de mantel op T_p.
+15. Versleten waaier [W15]: H₀·(1 − s) in de pompkromme, V̇_max gelijk.
+    Via `options.faults` {inertFraction, floodedFraction, impellerWear}; met ernst 0 is de uitkomst bit-gelijk aan het basismodel.
 
 ## Structuur
 
@@ -61,12 +69,12 @@ src/i18n.js       taaltabel (alle schermtekst)
 src/i18n-lessen.js  taaltabel deel 2: het lesboek (hoofdstuk 0–9), per taal
 src/ui/           sjabloon, stijl en app van de leermodule
 dist/index.html   gebouwde offline leermodule (npm run build; test controleert actualiteit)
-test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui, lessen
+test/*.test.js    node:test — stoom, warmte, hydrauliek, regeling, gedrag, ui, lessen, storingen
 scripts/build.js  bouwt dist/index.html
 scripts/screenshots.js  Edge headless: consolefouten + screenshots (docs/screenshots/)
 scripts/trend.js  tabel van het verloop over de demo-tijdas (npm run trend)
 scripts/if97-referentie.js  IF97 regio 1+2 (h_f, h_g): bron van de r-tabel, gecontroleerd tegen de norm
-docs/wetten.md    alle formules met eenheden, geldigheid en bron
+docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W15])
 ```
 
 ## Status
@@ -82,10 +90,6 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron
   warmteoverdracht dezelfde diameter gebruiken. Dit wijkt bewust af van de
   TEMA-conventie (zie [W7]). h_binnen stijgt daardoor met de vervuiling
   (2 630 → 3 190 W/m²K).
-
-**Ideeën voor later**
-- Oefening "versleten pompwaaier": H₀ van P-101 lager bij gelijke R_f. De flow zakt
-  dan zonder vernauwing, dus h_binnen daalt wel. Dat is het contrast met vervuiling.
 
 **Stap 2 — offline leermodule (afgerond 2026-12-10)**
 - `dist/index.html`: één offline bestand (`npm run build`). Bronnen: `src/ui/index.html`,
@@ -115,5 +119,23 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron
   de wet-verwijzingen, de plaatshouders, de toetsvragen en de zinslengte.
 - De tabel "andere oorzaken" in H9 (lucht in de mantel, condensaat in de mantel, versleten
   waaier) is kwalitatief. Die oorzaken zitten niet in het model, en de les zegt dat ook.
+
+**Stap 4 — storingen en oefeningen (afgerond 2026-12-10)**
+- Model: drie storingen [W13]–[W15] (zie modelkeuzes 13–15). `signalDirections(ref, s)` geeft UP/DOWN/SAME
+  (drempel 0,5 %) voor PT-102, PDT-104, FT-103, Q en klep. Nieuwe velden: condensateTemperature,
+  shellSaturationTemperature, steamPartialPressure, hOutside, floodedHeat, faults.
+- `test/storingen.test.js`: vingerafdruk per oorzaak (demo-ernst `config.faults.demo`), energiebalans,
+  Dalton, en een controle dat tabel H9 uit plaatshouders {sig_<oorzaak>_<signaal>} en {sub_<oorzaak>} bestaat.
+  De app vult die met `faultVars()` (dezelfde functie en ernst).
+- Vingerafdruk t.o.v. dag 0: vervuiling PT↑ PDT↑ FT↓ Q↓; lucht PT↑ = = = (1,8 K onderkoeling);
+  ondergelopen PT↑ = = = (32 K); waaier PT↓ PDT↓ FT↓ Q↓. Onderkoeling onderscheidt lucht van staand condensaat.
+- Simulator: storingsmenu (3 schuiven + alles uit), TT-106 in het DCS-beeld, 7e trend onderkoeling,
+  actieve storing in de statusbalk.
+- Tabblad Oefenen: diagnose (8 situaties, elke oorzaak 2×, willekeurige ernst/achtergrond/begindag,
+  30 dagen trend, terugkoppeling met doorslaggevend instrument en wet, score) en beslissen
+  (dag 40/70/95/115/135; doorgaan, 12 bar(a) of reinigen met 3 dagen stop; gevolgen over 45 dagen;
+  advies: doorgaan bij ≥ 30 dagen marge tot klep 100 %, anders reinigen). `HXApp.diagnosis.newRound(seed)`
+  geeft een herhaalbare ronde (mulberry32).
+- Edge-test: storingen via de schuiven met richtingcontrole, volledige diagnoseronde (7/8), beslissen.
 
 **Volgende stap:** nog niet bepaald.

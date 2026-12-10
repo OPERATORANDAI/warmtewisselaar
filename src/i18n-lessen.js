@@ -788,18 +788,19 @@
         ] },
       ],
       happens: [
-        'Elk signaal apart kan ook een andere oorzaak hebben. De combinatie maakt het verschil:',
+        'Elk signaal apart kan ook een andere oorzaak hebben. De combinatie maakt het verschil. De laatste kolom is de **onderkoeling**: hoeveel graden het condensaat (TT-106) kouder is dan de verzadigingstemperatuur bij PT-102.',
         { table: {
-          head: ['Oorzaak', 'PT-102', 'PDT-104', 'FT-103'],
+          head: ['Oorzaak', 'PT-102', 'PDT-104', 'FT-103', 'Q', 'Onderkoeling'],
           rows: [
-            ['Vervuiling in de pijpen', '↑', '↑', '↓'],
-            ['Lucht in de mantel', '↑', '=', '='],
-            ['Condensaat blijft in de mantel staan', '↑', '=', '='],
-            ['Versleten pompwaaier', '= of ↓', '↓', '↓'],
+            ['Vervuiling in de pijpen (dag {foulDays})', '{sig_fouling_pt102}', '{sig_fouling_pdt104}', '{sig_fouling_ft103}', '{sig_fouling_q}', '{sub_fouling}'],
+            ['Lucht in de mantel ({airPct} inert gas)', '{sig_air_pt102}', '{sig_air_pdt104}', '{sig_air_ft103}', '{sig_air_q}', '{sub_air}'],
+            ['Condensaat blijft staan ({floodPct} van het oppervlak)', '{sig_flooded_pt102}', '{sig_flooded_pdt104}', '{sig_flooded_ft103}', '{sig_flooded_q}', '{sub_flooded}'],
+            ['Versleten pompwaaier ({wearPct} minder opvoerhoogte)', '{sig_wear_pt102}', '{sig_wear_pdt104}', '{sig_wear_ft103}', '{sig_wear_q}', '{sub_wear}'],
           ],
         } },
-        'PDT-104 is de sleutel. Alleen een vernauwing in de pijpen laat PDT-104 stijgen terwijl FT-103 daalt.',
-        'De andere oorzaken in de tabel zitten niet in het rekenmodel. De pijlen volgen uit dezelfde wetten als in de vorige hoofdstukken.',
+        'PDT-104 is de sleutel. Alleen een vernauwing in de pijpen laat PDT-104 stijgen terwijl FT-103 daalt. Bij een versleten waaier dalen ze allebei.',
+        'Lucht en staand condensaat lijken op elkaar: PT-102 gaat omhoog en de proceskant merkt niets. Het verschil zit in het condensaat. Met lucht is het een paar graden kouder dan bij PT-102 hoort. Staand condensaat koelt veel verder af.',
+        'De pijlen en getallen komen uit het rekenmodel; alle vier de oorzaken zitten erin. Oefen ze in het tabblad Oefenen, of zet ze aan in het storingsmenu van de simulator.',
       ],
       lawText: [
         'Alles samen volgt uit de **energiebalans** en de wetten uit de vorige hoofdstukken. Een handige samenvatting is de **warmtebalans**: uit de meetwaarden kun je U uitrekenen. Daalt U over de weken, dan wordt E-101 vuiler, ook als flow of setpoint veranderen.',

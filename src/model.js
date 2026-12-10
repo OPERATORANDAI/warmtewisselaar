@@ -6,7 +6,9 @@
  *   tekst gebeurt later via de taaltabel.
  * - Intern uitsluitend SI-eenheden: Pa, K, W, kg/s, m, m³/s, s.
  * - Elke formule staat met eenheden, geldigheid en bron in docs/wetten.md;
- *   de nummers [W1]..[W12] verwijzen daarnaar.
+ *   de nummers [W1]..[W15] verwijzen daarnaar.
+ * - Storingen [W13]–[W15]: lucht in de mantel, ondergelopen oppervlak en een
+ *   versleten pompwaaier, via options.faults van solveSteadyState.
  * - Werkt in Node (require) en in de browser (window.HXModel), zodat het
  *   later in één offline HTML-bestand kan worden opgenomen.
  *
@@ -38,6 +40,9 @@
     2257.5, 2201.6, 2163.4, 2133.3, 2107.9, 2085.6,
     2065.6, 2047.3, 2030.3, 2014.4, 1999.5, 1985.3,
   ];
+
+  // Storingsinstellingen als de config ze niet geeft (zie src/config.js, faults)
+  const DEFAULT_FAULTS = { inertHalvingFraction: 0.01, floodedCoefficient: 600, condensateHeatCapacity: 4200 };
 
   // Kv-definitie: m³/h water (1000 kg/m³) bij 1 bar drukval.
   const KV_RHO_REF = 1000;      // kg/m³
@@ -343,12 +348,87 @@
    * Klep dicht → mantel komt op de verzadigingsdruk van T_in (geen warmte).
    */
   function solveShellPressure(opening, pHeader, Tin, UA, mcp, valveCfg) {
-    const pLow = saturationPressure(Tin);
+    return solveShellPressureWith(opening, pHeader, saturationPressure(Tin),
+      (p) => condensationRate(p, Tin, UA, mcp), valveCfg);
+  }
+
+  /** Idem, met een willekeurige condensatiefunctie ṁ(p) en ondergrens pLow (klep dicht). */
+  function solveShellPressureWith(opening, pHeader, pLow, condensation, valveCfg) {
     if (opening <= 0 || pHeader <= pLow) return pLow;
     return bisect(
-      (p) => valveFlow(opening, pHeader, p, valveCfg).massFlow - condensationRate(p, Tin, UA, mcp),
+      (p) => valveFlow(opening, pHeader, p, valveCfg).massFlow - condensation(p),
       pLow, pHeader, 1e-7, 300
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // [W13] Lucht / inert gas in de mantel
+  // ---------------------------------------------------------------------
+  /**
+   * Condensatiecoëfficiënt met inert gas: de gaslaag bij de wand is een extra
+   * weerstand in serie met de condensaatfilm, evenredig met het aandeel inert gas y:
+   *   1/h_eff = 1/h_buiten + (y/y_half)/h_buiten   →   h_eff = h_buiten / (1 + y/y_half)
+   * y_half = aandeel waarbij h_buiten halveert (demo-instelling, zie config).
+   */
+  function inertCondensingCoefficient(h, y, yHalf) {
+    return y > 0 ? h / (1 + y / yHalf) : h;
+  }
+
+  /** Partiële stoomdruk [Pa] bij totale manteldruk p en molfractie inert gas y (wet van Dalton). */
+  function steamPartialPressure(p, y) {
+    return p * (1 - (y || 0));
+  }
+
+  // ---------------------------------------------------------------------
+  // [W14] Ondergelopen oppervlak (condensaat blijft staan)
+  // ---------------------------------------------------------------------
+  /**
+   * Warmteoverdracht bij condensatietemperatuur Ts [K].
+   * Zonder ondergelopen deel (UAf = 0): [W1] zoals altijd.
+   * Met ondergelopen deel: het proces stroomt eerst langs het ondergelopen
+   * oppervlak (bron: condensaatpoel met temperatuur Tp, alleen voelbare warmte),
+   * daarna langs het condenserende oppervlak (bron: Ts). De poel wordt gevoed
+   * door het condensaat en koelt dat af:
+   *   ṁ_stoom·c_w·(Ts − Tp) = Q_poel,   ṁ_stoom = Q_condensatie / r
+   * Tp volgt met bisectie tussen T_in en Ts (de balans daalt monotoon in Tp).
+   * Geeft { Tout, Q, steam, Tcond, Qflooded, r }; Tcond = temperatuur van het
+   * afgevoerde condensaat.
+   */
+  function heatTransfer(Ts, Tin, UAc, UAf, mcp, cw) {
+    const r = latentHeat(Ts);
+    if (!(UAf > 0)) {
+      const Tout = outletTemperature(Ts, Tin, UAc, mcp);
+      const Q = mcp * (Tout - Tin);
+      return { Tout, Q, steam: Q / r, Tcond: Ts, Qflooded: 0, r };
+    }
+    if (Ts <= Tin) return { Tout: Tin, Q: 0, steam: 0, Tcond: Ts, Qflooded: 0, r };
+    const at = (Tp) => {
+      const T1 = outletTemperature(Tp, Tin, UAf, mcp);
+      const Tout = outletTemperature(Ts, T1, UAc, mcp);
+      return { Tout, Qf: mcp * (T1 - Tin), Qc: mcp * (Tout - T1) };
+    };
+    const Tp = bisect((x) => { const a = at(x); return (a.Qc / r) * cw * (Ts - x) - a.Qf; }, Tin, Ts, 1e-7, 200);
+    const a = at(Tp);
+    return { Tout: a.Tout, Q: a.Qf + a.Qc, steam: a.Qc / r, Tcond: Tp, Qflooded: a.Qf, r };
+  }
+
+  /**
+   * Richting van de verandering van DCS-signalen van toestand ref naar s:
+   * 'UP', 'DOWN' of 'SAME' (relatieve verandering binnen relTol, standaard 0,5 %).
+   */
+  function signalDirections(ref, s, relTol) {
+    const tol = relTol === undefined ? 0.005 : relTol;
+    const dir = (a, b) => {
+      const d = (b - a) / Math.abs(a);
+      return d > tol ? 'UP' : d < -tol ? 'DOWN' : 'SAME';
+    };
+    return {
+      pt102: dir(ref.shellPressure, s.shellPressure),
+      pdt104: dir(ref.exchangerPressureDrop, s.exchangerPressureDrop),
+      ft103: dir(ref.flow, s.flow),
+      q: dir(ref.heatDuty, s.heatDuty),
+      valve: dir(ref.valveOpening, s.valveOpening),
+    };
   }
 
   // ---------------------------------------------------------------------
@@ -358,7 +438,9 @@
    * Rekent de stationaire toestand van E-101 uit.
    * @param cfg     configuratie (zie src/config.js)
    * @param options { time: s sinds reiniging (standaard 0),
-   *                  valveOpening: 0..1 voor handbediening; weglaten = regelaar TIC-101 }
+   *                  valveOpening: 0..1 voor handbediening; weglaten = regelaar TIC-101,
+   *                  faults: { inertFraction 0..0,5 [W13], floodedFraction 0..0,95 [W14],
+   *                            impellerWear 0..0,9 [W15] } — weglaten = geen storing }
    * @returns object met SI-grootheden en statuscodes.
    */
   function solveSteadyState(cfg, options) {
@@ -370,6 +452,15 @@
     const Tin = fl.inletTemperature;
     const SP = fl.setpoint;
     const pHeader = st.headerPressure;
+    const FC = cfg.faults || DEFAULT_FAULTS;
+    const fo = opts.faults || {};
+    const y = clamp(fo.inertFraction || 0, 0, 0.5);
+    const phi = clamp(fo.floodedFraction || 0, 0, 0.95);
+    const wear = clamp(fo.impellerWear || 0, 0, 0.9);
+    // [W15] Versleten waaier: lagere opvoerhoogte H₀ in de pompkromme
+    const pumpCfg = wear > 0
+      ? Object.assign({}, cfg, { pump: Object.assign({}, cfg.pump, { shutoffHead: cfg.pump.shutoffHead * (1 - wear) }) })
+      : cfg;
 
     // Vervuiling → laagdikte → effectieve diameter
     const dIn = innerDiameter(ex);
@@ -378,7 +469,7 @@
     const delta = (dIn - dEff) / 2;
 
     // Hydrauliek: werkpunt pomp P-101 in de gesloten kring
-    const op = operatingPoint(cfg, dEff);
+    const op = operatingPoint(pumpCfg, dEff);
     const flow = op.flow;
     const hyd = exchangerPressureDrop(flow, cfg, dEff);
 
@@ -386,34 +477,51 @@
     const pr = (fl.viscosity * fl.heatCapacity) / fl.conductivity;
     const nu = nusseltInside(hyd.reynolds, pr);
     const hIn = (nu * fl.conductivity) / dEff;
-    const uo = overallCoefficient({
-      hIn, hOut: st.condensingCoefficient, foulingInside: rf, foulingOutside: st.foulingResistance,
+    const hOut = inertCondensingCoefficient(st.condensingCoefficient, y, FC.inertHalvingFraction);   // [W13]
+    const wallSide = {
+      hIn, foulingInside: rf, foulingOutside: st.foulingResistance,
       dOut: ex.outerDiameter, dIn, wallConductivity: ex.wallConductivity,
-    });
+    };
+    const uo = overallCoefficient(Object.assign({ hOut }, wallSide));
+    const uf = phi > 0 ? overallCoefficient(Object.assign({ hOut: FC.floodedCoefficient }, wallSide)) : null; // [W14]
     const area = outerArea(ex);
-    const UA = uo.U * area;
+    const UAc = uo.U * area * (1 - phi);
+    const UAf = uf ? uf.U * area * phi : 0;
+    const UA = UAc + UAf;
     const massFlow = flow * fl.density;
     const mcp = massFlow * fl.heatCapacity;
+    const heat = (Ts) => heatTransfer(Ts, Tin, UAc, UAf, mcp, FC.condensateHeatCapacity);
+    // [W13] Dalton: de stoom condenseert bij de verzadigingstemperatuur van zijn partiële druk
+    const TsOfP = (p) => saturationTemperature(steamPartialPressure(p, y));
+    const pOfTs = (Ts) => saturationPressure(Ts) / (1 - y);
+    const pLow = pOfTs(Tin);
+    const condensation = (p) => heat(TsOfP(p)).steam;
 
     // Klepstand en manteldruk
     let opening, pShell, control;
     if (opts.valveOpening !== undefined) {
       control = 'MANUAL';
       opening = clamp(opts.valveOpening, 0, 1);
-      pShell = solveShellPressure(opening, pHeader, Tin, UA, mcp, cfg.valve);
+      pShell = solveShellPressureWith(opening, pHeader, pLow, condensation, cfg.valve);
     } else if (SP <= Tin) {
       control = 'NO_HEAT_DEMAND';
       opening = 0;
-      pShell = solveShellPressure(0, pHeader, Tin, UA, mcp, cfg.valve);
+      pShell = pLow;
     } else {
-      // Ideale regelaar: benodigde T_s volgt exact uit de uitlaatvergelijking.
-      const e = mcp > 0 ? Math.exp(-UA / mcp) : 0;
-      const TsReq = (SP - Tin * e) / (1 - e);
-      const TsHeader = saturationTemperature(pHeader);
+      // Ideale regelaar: benodigde T_s volgt uit de uitlaatvergelijking
+      // (exact zonder ondergelopen deel, anders met bisectie op T_s).
+      const TsHeader = TsOfP(pHeader);
+      let TsReq;
+      if (phi <= 0) {
+        const e = mcp > 0 ? Math.exp(-UA / mcp) : 0;
+        TsReq = (SP - Tin * e) / (1 - e);
+      } else {
+        TsReq = heat(TsHeader).Tout > SP ? bisect((T) => heat(T).Tout - SP, Tin, TsHeader, 1e-7, 200) : Infinity;
+      }
       let openReq = Infinity, pReq = NaN;
       if (TsReq < TsHeader) {
-        pReq = saturationPressure(TsReq);
-        const steamReq = (mcp * (SP - Tin)) / latentHeat(TsReq);
+        pReq = pOfTs(TsReq);
+        const steamReq = phi > 0 ? heat(TsReq).steam : (mcp * (SP - Tin)) / latentHeat(TsReq);
         const capacity = valveFlow(1, pHeader, pReq, cfg.valve).massFlow;
         openReq = capacity > 0 ? steamReq / capacity : Infinity;
       }
@@ -424,15 +532,16 @@
       } else {
         control = 'VALVE_SATURATED';
         opening = 1;
-        pShell = solveShellPressure(1, pHeader, Tin, UA, mcp, cfg.valve);
+        pShell = solveShellPressureWith(1, pHeader, pLow, condensation, cfg.valve);
       }
     }
 
-    const Ts = saturationTemperature(pShell);
-    const Tout = outletTemperature(Ts, Tin, UA, mcp);
-    const Q = mcp * (Tout - Tin);
+    const Ts = TsOfP(pShell);
+    const ht = heat(Ts);
+    const Tout = ht.Tout;
+    const Q = ht.Q;
     const valve = valveFlow(opening, pHeader, pShell, cfg.valve);
-    const r = latentHeat(Ts);
+    const r = ht.r;
 
     return {
       time,
@@ -444,18 +553,23 @@
       exchangerPressureDrop: hyd.total, exchangerFrictionDrop: hyd.friction,
       pumpPressure: op.pumpPressure,
       // warmteoverdracht
-      prandtl: pr, nusselt: nu, hInside: hIn, U: uo.U, resistances: uo.resistances,
+      prandtl: pr, nusselt: nu, hInside: hIn, hOutside: hOut,
+      U: phi > 0 ? UA / area : uo.U, resistances: uo.resistances,
       area, UA,
       // stoomzijde
       shellPressure: pShell, steamTemperature: Ts, latentHeat: r,
+      steamPartialPressure: steamPartialPressure(pShell, y),
+      shellSaturationTemperature: saturationTemperature(pShell),   // wat PT-102 doet verwachten
+      condensateTemperature: ht.Tcond, floodedHeat: ht.Qflooded,
       steamFlow: valve.massFlow, valveOpening: opening,
       valveRegime: opening <= 0 ? 'CLOSED' : (valve.critical ? 'CRITICAL' : 'SUBCRITICAL'),
       valvePressureDropRatio: valve.pressureDropRatio,
       // proceszijde
       inletTemperature: Tin, setpoint: SP, outletTemperature: Tout, heatDuty: Q,
       lmtd: lmtd(Ts - Tin, Ts - Tout),
-      // regeling
+      // regeling en storingen
       control,
+      faults: { inertFraction: y, floodedFraction: phi, impellerWear: wear },
     };
   }
 
@@ -471,7 +585,8 @@
     lmtd, outletTemperature,
     frictionFactor, exchangerPressureDrop,
     pumpPressure, systemPressure, operatingPoint,
-    valveFlow, condensationRate, solveShellPressure,
+    valveFlow, condensationRate, solveShellPressure, solveShellPressureWith,
+    inertCondensingCoefficient, steamPartialPressure, heatTransfer, signalDirections,
     solveSteadyState,
   };
 });

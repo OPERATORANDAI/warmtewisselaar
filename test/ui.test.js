@@ -33,9 +33,22 @@ test('samengestelde sleutels (unit., val., regime., kind., trend.) bestaan', () 
   }
 });
 
+test('storingen en oefenen: alle samengestelde sleutels bestaan', () => {
+  for (const c of ['fouling', 'air', 'flooded', 'wear']) {
+    for (const suf of ['', '.key', '.why', '.expect']) assert.ok(`cause.${c}${suf}` in nl.text, `cause.${c}${suf}`);
+  }
+  for (const k of ['best', 'ok', 'bad']) assert.ok(`oef.dec.${k}` in nl.text, k);
+  for (const k of ['pt102', 'valve', 'ft103', 'pdt104', 'q', 'tt101', 'sub']) {
+    assert.ok(`trend.${k}` in nl.text, `trend.${k}`);
+    assert.ok(`val.${k}` in nl.text, `val.${k}`);
+  }
+  assert.ok(/id="paneel-oefenen"/.test(template) && /data-tab="oefenen"/.test(template));
+  assert.ok(/id="storingen"/.test(template), 'storingsmenu in de simulator');
+});
+
 test('elk klikbaar onderdeel heeft wat, wet (met formule) en storingen', () => {
   const ids = [...app.matchAll(/(?:comp|instrument)\(mode, '([a-z0-9-]+)'/g)].map((m) => m[1]);
-  const expected = ['e101-mantel', 'e101-pijpen', 'p101', 'tv101', 'condenspot', 'tt101', 'tic101', 'pt102', 'ft103', 'tt105', 'pdt104'];
+  const expected = ['e101-mantel', 'e101-pijpen', 'p101', 'tv101', 'condenspot', 'tt101', 'tic101', 'pt102', 'ft103', 'tt105', 'pdt104', 'tt106'];
   assert.deepEqual([...new Set(ids)].sort(), expected.sort());
   for (const id of expected) {
     const c = nl.components[id];
