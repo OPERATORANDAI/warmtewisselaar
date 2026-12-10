@@ -825,7 +825,7 @@
         'Bij vervuiling kies je wanneer je reinigt. Je hebt drie keuzes:',
         { ul: [
           '**Doorgaan** als TV-101 pas over {decMargin} dagen of later op 100 % komt. Hier is dat op dag {day100}.',
-          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie. En de vervuiling groeit door: met {decReduced} komt TV-101 op dag {day100Reduced} alsnog op 100 %. Dat is {bridgeDays} dagen later, niet nooit.',
+          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie. En de vervuiling groeit door: met {decReduced} komt TV-101 op dag {day100Reduced} alsnog op 100 %. Dat is {bridgeDays} dagen later, niet nooit. Let op: in de praktijk kan een lagere snelheid in de pijpen de vervuiling juist versnellen, omdat de stroming minder vuil wegspoelt. Doorzet verlagen is daarom altijd een korte overbrugging, nooit een oplossing.',
           '**Reinigen** als het geplande reinigen te ver weg is. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Reken op {decCleanDays} dagen.',
         ] },
         'De stoomdruk verhogen is geen keuze voor de operator. De mantel kan niet boven de leidingdruk komen. Hij heeft een ontwerpdruk en een veiligheidsklep.',

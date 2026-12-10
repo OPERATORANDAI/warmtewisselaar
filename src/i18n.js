@@ -275,6 +275,7 @@
       'oef.dec.advice.clean.loss': 'Reinig zo snel mogelijk. Het geplande reinigen is pas over {plan} dagen. Zo lang minder doorzet kost ongeveer {loss} dagen productie, meer dan de {cd} dagen van een extra stop.',
       'oef.dec.advice.clean.bridge': 'Reinig zo snel mogelijk. Doorzet verlagen helpt hier niet lang genoeg: de vervuiling groeit door, en ook met {f} komt TV-101 al over {bridge} dagen op 100 %. Het geplande reinigen is pas over {plan} dagen.',
       'oef.dec.reduceNote': 'Wat doet doorzet verlagen? Er stroomt minder door E-101: FT-103 {ft} in plaats van {ft0}. Er is dus minder warmte nodig: Q {q} in plaats van {q0}. TV-101 komt verder van 100 %: {valve} in plaats van {valve0}. De vervuiling gaat wel door: met {f} komt TV-101 op dag {redDay} alsnog op 100 %.',
+      'oef.dec.reducePractice': 'Let op: in de praktijk kan een lagere snelheid in de pijpen de vervuiling juist versnellen, omdat de stroming minder vuil wegspoelt. Doorzet verlagen is daarom altijd een korte overbrugging, nooit een oplossing.',
       'oef.dec.steamTitle': 'En de stoomdruk verhogen?',
       'oef.dec.steamNote': 'Dat is niet de keuze van de operator. De druk in de mantel kan niet boven de leidingdruk komen. De mantel heeft een ontwerpdruk en een veiligheidsklep die daarop is afgesteld. Een hogere stoomdruk is een zaak van het ontwerp, niet van de bediening.',
 

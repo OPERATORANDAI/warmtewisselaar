@@ -154,7 +154,14 @@ reinigen uit, maar voorkomt het niet.
 **Geldigheid en aannames:**
 - Een uniforme laag in alle pijpen. De ruwheid van de wand blijft gelijk.
 - Beide delen hebben dezelfde λ_vuil. R_f hangt alleen af van de tijd sinds het
-  reinigen, niet van flow, snelheid of wandtemperatuur.
+  reinigen, niet van de wandtemperatuur of de samenstelling van het proces.
+- **Beperking: de vervuilingssnelheid hangt in dit model niet af van de stroomsnelheid.**
+  R_f∞, τ en k zijn constanten. In werkelijkheid hangt het afspoelen af van de
+  wandschuifspanning (ongeveer evenredig met v²): bij een lagere snelheid spoelt de
+  stroming minder vuil weg en is de grenslaag dikker, zodat vervuiling vaak sneller
+  gaat. Het model rekent bij lagere doorzet [W16] dus met dezelfde vervuiling, en is
+  daarin optimistisch. Het lesboek (H9) en de oefening Beslissen zeggen dit ook:
+  doorzet verlagen is altijd een korte overbrugging, nooit een oplossing.
 - De laag wordt exact als cilinder gerekend, net als de pijpwand in [W2]. De vlakke
   benadering δ = R_f·λ_vuil zou in de demo 4 % (dag 30) tot 16 % (dag 150) te dik uitkomen.
 - λ_vuil = 1,0 W/(m·K) (ordegrootte mineraal ketelsteen of cokes; organische
@@ -675,8 +682,9 @@ hogere leidingdruk is een ontwerpbeslissing, niet de keuze van de operator.
 
 **Geldigheid:** T_in en het setpoint blijven gelijk. In werkelijkheid verandert bij
 een lagere doorzet ook de rest van het proces (bijv. de kolom); dat zit niet in dit
-model. Het model neemt aan dat de vervuilingssnelheid niet van de flow afhangt; in
-werkelijkheid groeit vervuiling bij lagere snelheid vaak sneller.
+model. Het model neemt aan dat de vervuilingssnelheid niet van de flow afhangt (zie de
+beperking bij [W3]); in werkelijkheid groeit vervuiling bij lagere snelheid vaak sneller.
+Het uitstel van 59 dagen is daarom een bovengrens.
 
 **Bron:** energiebalans [W1]; pomp- en systeemkromme [W9].
 

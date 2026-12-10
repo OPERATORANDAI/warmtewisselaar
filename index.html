@@ -1761,6 +1761,7 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
       'oef.dec.advice.clean.loss': 'Reinig zo snel mogelijk. Het geplande reinigen is pas over {plan} dagen. Zo lang minder doorzet kost ongeveer {loss} dagen productie, meer dan de {cd} dagen van een extra stop.',
       'oef.dec.advice.clean.bridge': 'Reinig zo snel mogelijk. Doorzet verlagen helpt hier niet lang genoeg: de vervuiling groeit door, en ook met {f} komt TV-101 al over {bridge} dagen op 100 %. Het geplande reinigen is pas over {plan} dagen.',
       'oef.dec.reduceNote': 'Wat doet doorzet verlagen? Er stroomt minder door E-101: FT-103 {ft} in plaats van {ft0}. Er is dus minder warmte nodig: Q {q} in plaats van {q0}. TV-101 komt verder van 100 %: {valve} in plaats van {valve0}. De vervuiling gaat wel door: met {f} komt TV-101 op dag {redDay} alsnog op 100 %.',
+      'oef.dec.reducePractice': 'Let op: in de praktijk kan een lagere snelheid in de pijpen de vervuiling juist versnellen, omdat de stroming minder vuil wegspoelt. Doorzet verlagen is daarom altijd een korte overbrugging, nooit een oplossing.',
       'oef.dec.steamTitle': 'En de stoomdruk verhogen?',
       'oef.dec.steamNote': 'Dat is niet de keuze van de operator. De druk in de mantel kan niet boven de leidingdruk komen. De mantel heeft een ontwerpdruk en een veiligheidsklep die daarop is afgesteld. Een hogere stoomdruk is een zaak van het ontwerp, niet van de bediening.',
 
@@ -2765,7 +2766,7 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
         'Bij vervuiling kies je wanneer je reinigt. Je hebt drie keuzes:',
         { ul: [
           '**Doorgaan** als TV-101 pas over {decMargin} dagen of later op 100 % komt. Hier is dat op dag {day100}.',
-          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie. En de vervuiling groeit door: met {decReduced} komt TV-101 op dag {day100Reduced} alsnog op 100 %. Dat is {bridgeDays} dagen later, niet nooit.',
+          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie. En de vervuiling groeit door: met {decReduced} komt TV-101 op dag {day100Reduced} alsnog op 100 %. Dat is {bridgeDays} dagen later, niet nooit. Let op: in de praktijk kan een lagere snelheid in de pijpen de vervuiling juist versnellen, omdat de stroming minder vuil wegspoelt. Doorzet verlagen is daarom altijd een korte overbrugging, nooit een oplossing.',
           '**Reinigen** als het geplande reinigen te ver weg is. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Reken op {decCleanDays} dagen.',
         ] },
         'De stoomdruk verhogen is geen keuze voor de operator. De mantel kan niet boven de leidingdruk komen. Hij heeft een ontwerpdruk en een veiligheidsklep.',
@@ -4416,6 +4417,7 @@ main { max-width: 1880px; margin: 0 auto; padding: var(--ruimte); }
           <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
           <p>${esc(advice)}</p>
           <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p), redDay: vars.redDay }))}</p>
+          ${dec.choice === 'reduce' || a.best === 'reduce' ? `<p class="oef-praktijk">${esc(t('oef.dec.reducePractice'))}</p>` : ''}
           <p><strong>${esc(t('oef.dec.steamTitle'))}</strong> ${esc(t('oef.dec.steamNote'))}</p>
         </div>
         <div class="tabelscroll"><table class="lestabel dec-tabel"><caption>${esc(t('oef.dec.caption', { h: o.H }))}</caption><thead><tr>

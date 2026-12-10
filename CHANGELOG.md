@@ -3,6 +3,20 @@
 Alle noemenswaardige wijzigingen in dit project. De versies volgen
 [Semantic Versioning](https://semver.org/lang/nl/).
 
+## [1.0.2] — 2026-12-10
+
+Tekstaanvulling; het rekenmodel is ongewijzigd.
+
+### Toegevoegd
+- Waarschuwing uit de praktijk bij doorzet verlagen, in H9 en in de terugkoppeling van
+  Beslissen (zodra verlagen gekozen wordt of het advies is): een lagere snelheid in de
+  pijpen kan de vervuiling juist versnellen, omdat de stroming minder vuil wegspoelt.
+  Doorzet verlagen is daarom altijd een korte overbrugging, nooit een oplossing.
+- `docs/wetten.md`: bij de beperkingen van [W3] staat nu expliciet dat de
+  vervuilingssnelheid in het model niet afhangt van de stroomsnelheid. [W16] verwijst
+  daarnaar en noemt het uitstel van 59 dagen een bovengrens.
+- Edge-test controleert de waarschuwing in H9 en in Beslissen.
+
 ## [1.0.1] — 2026-12-10
 
 Correctie van het vervuilingsmodel.
@@ -60,5 +74,6 @@ Eerste volledige versie van de leermodule.
 - Tests met `node:test` voor model, storingen, schermen en lesboek; screenshots via Edge
   headless.
 
+[1.0.2]: https://github.com/OPERATORANDAI/warmtewisselaar/releases/tag/v1.0.2
 [1.0.1]: https://github.com/OPERATORANDAI/warmtewisselaar/releases/tag/v1.0.1
 [1.0.0]: https://github.com/OPERATORANDAI/warmtewisselaar/releases/tag/v1.0.0

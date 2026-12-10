@@ -317,6 +317,11 @@ async function main() {
       await check(`beslissen situatie ${i + 1}: geen NaN of ontbrekende tekst`, `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('besluit').textContent)`);
     }
     await check('beslissen: geen keuze "stoomdruk verhogen" meer, wel de uitleg', `!document.querySelector('[data-keuze="raise"]') && /veiligheidsklep/.test(document.getElementById('besluit').textContent)`);
+    await evaluate(`HXApp.decision.open(0)`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="reduce"]').click()`);
+    await check('beslissen: bij keuze doorzet verlagen de waarschuwing uit de praktijk', `/korte overbrugging, nooit een oplossing/.test((document.querySelector('#besluit .oef-praktijk') || {}).textContent || '')`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="continue"]').click()`);
+    await check('beslissen: zonder verlagen (keuze of advies) geen waarschuwing', `!document.querySelector('#besluit .oef-praktijk')`);
     await evaluate(`HXApp.decision.open(2)`);
     await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="reduce"]').click()`);
     await shot('oefenen-beslissen');
@@ -333,7 +338,7 @@ async function main() {
       await check(`H${n}: schuif bewegen werkt`, `(() => { const i = document.querySelector('#les .lab input[type=range]'); i.value = i.max; i.dispatchEvent(new Event('input', { bubbles: true })); return !/NaN|undefined/.test(document.querySelector('#les .lab').textContent); })()`);
     }
     await evaluate(`window.HXApp.openLesson(9)`);
-    await check('H9: acties per oorzaak en de drie beslissingen', `(() => { const x = document.getElementById('les').textContent; return /Ontlucht de mantel/.test(x) && /Doorzet verlagen/.test(x) && /veiligheidsklep/.test(x); })()`);
+    await check('H9: acties per oorzaak en de drie beslissingen', `(() => { const x = document.getElementById('les').textContent; return /Ontlucht de mantel/.test(x) && /Doorzet verlagen/.test(x) && /veiligheidsklep/.test(x) && /nooit een oplossing/.test(x); })()`);
     await shot('lesboek-h9');
     // H3: vervuiling met lineaire groei [W3]; schuif op dag 150, verdieping open
     await evaluate(`window.HXApp.openLesson(3)`);

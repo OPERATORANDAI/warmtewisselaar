@@ -1574,6 +1574,7 @@
           <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
           <p>${esc(advice)}</p>
           <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p), redDay: vars.redDay }))}</p>
+          ${dec.choice === 'reduce' || a.best === 'reduce' ? `<p class="oef-praktijk">${esc(t('oef.dec.reducePractice'))}</p>` : ''}
           <p><strong>${esc(t('oef.dec.steamTitle'))}</strong> ${esc(t('oef.dec.steamNote'))}</p>
         </div>
         <div class="tabelscroll"><table class="lestabel dec-tabel"><caption>${esc(t('oef.dec.caption', { h: o.H }))}</caption><thead><tr>

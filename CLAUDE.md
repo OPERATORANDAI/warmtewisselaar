@@ -184,6 +184,11 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
   mini-interactie H3 toont totaal en zacht deel apart. Adviesregel Beslissen: verlagen is een eindige overbrugging;
   situatie dag 160 / gepland over 25 dagen toegevoegd. Screenshot `lesboek-h3.png` toegevoegd aan de Edge-test.
 
+**v1.0.2 — tekstaanvulling (2026-12-10, model ongewijzigd)**
+- Waarschuwing "lagere snelheid kan vervuiling versnellen; verlagen is altijd een korte overbrugging, nooit een
+  oplossing" in H9 en als `oef.dec.reducePractice` in Beslissen (alleen als verlagen gekozen wordt of het advies is).
+- docs/wetten.md [W3]: beperking dat de vervuilingssnelheid niet van de stroomsnelheid afhangt; [W16] verwijst ernaar.
+
 ## Release
 
 - **Bij elke release wordt `index.html` in de hoofdmap opnieuw gebouwd.** Het is een kopie van
