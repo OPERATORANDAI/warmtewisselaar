@@ -21,7 +21,7 @@ Het rekenmodel en de offline leermodule zijn klaar. Er zijn vier tabbladen:
 - een schema;
 - een simulator met een storingsmenu;
 - een lesboek met 10 hoofdstukken (VaPro A, met verdieping voor VaPro B);
-- Oefenen: diagnose (8 situaties met score) en beslissen (doorgaan, stoomdruk verhogen of reinigen). Open `dist/index.html` in een
+- Oefenen: diagnose (8 situaties met score en "Wat doe je?") en beslissen (doorgaan, doorzet verlagen of reinigen). Open `dist/index.html` in een
 browser; er is geen internet of installatie nodig.
 
 ![Simulator op dag 150](docs/screenshots/simulator-dag150.png)

@@ -125,7 +125,37 @@ test('de tabel in hoofdstuk 9 bestaat uit de plaatshouders van deze vingerafdruk
   });
 });
 
-test('docs/wetten.md beschrijft de drie storingen [W13]–[W15]', () => {
+test('de acties in hoofdstuk 9 zijn dezelfde als in de diagnose-oefening', () => {
+  const I18N = require('../src/i18n.js');
+  const nl = I18N.get('nl');
+  const h9 = LESSONS.get('nl')[9];
+  const table = h9.do.find((b) => b.table).table;
+  const rows = Object.keys(VINGERAFDRUK);
+  assert.equal(table.rows.length, rows.length);
+  table.rows.forEach((row, i) => {
+    assert.equal(row[1], `{do_${rows[i]}}`, rows[i]);
+    assert.ok(nl.text[`cause.${rows[i]}.do`], `cause.${rows[i]}.do`);
+  });
+});
+
+test('docs/wetten.md beschrijft de storingen en de lagere doorzet [W13]–[W16]', () => {
   const wetten = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'docs', 'wetten.md'), 'utf8');
-  for (const w of ['W13', 'W14', 'W15']) assert.ok(wetten.includes(`## [${w}]`), w);
+  for (const w of ['W13', 'W14', 'W15', 'W16']) assert.ok(wetten.includes(`## [${w}]`), w);
+});
+
+test('[W16] lagere doorzet: minder flow en warmte, setpoint langer gehaald', () => {
+  const f = cfg.demo.decision.reducedThroughput;
+  for (const day of [0, 115]) {
+    const a = M.solveSteadyState(cfg, { time: day * DAY });
+    const b = M.solveSteadyState(cfg, { time: day * DAY, throughputFactor: f });
+    approxRel(b.flow, f * a.flow, 1e-12, 'flow = f × vrij werkpunt');
+    approxRel(b.heatDuty, f * a.heatDuty, 1e-6, 'Q ∝ massastroom bij gelijk setpoint');
+    assert.ok(b.shellPressure < a.shellPressure && b.valveOpening < a.valveOpening, 'PT-102 en TV-101 omlaag');
+    assert.ok(b.exchangerPressureDrop < a.exchangerPressureDrop, 'PDT-104 omlaag');
+    assert.ok(b.throttlePressureDrop > 0, 'het overschot aan pompdruk wordt gesmoord');
+    approxAbs(a.throttlePressureDrop, 0, 1e-3 * a.pumpPressure, 'zonder verlagen niets gesmoord');
+  }
+  // Op dag 150 staat TV-101 op 100 %; met lagere doorzet weer op setpoint
+  assert.equal(M.solveSteadyState(cfg, { time: 150 * DAY }).control, 'VALVE_SATURATED');
+  assert.equal(M.solveSteadyState(cfg, { time: 150 * DAY, throughputFactor: f }).control, 'ON_SETPOINT');
 });

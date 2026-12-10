@@ -800,16 +800,33 @@
         } },
         'PDT-104 is de sleutel. Alleen een vernauwing in de pijpen laat PDT-104 stijgen terwijl FT-103 daalt. Bij een versleten waaier dalen ze allebei.',
         'Lucht en staand condensaat lijken op elkaar: PT-102 gaat omhoog en de proceskant merkt niets. Het verschil zit in het condensaat. Met lucht is het een paar graden kouder dan bij PT-102 hoort. Staand condensaat koelt veel verder af.',
-        'De pijlen en getallen komen uit het rekenmodel; alle vier de oorzaken zitten erin. Oefen ze in het tabblad Oefenen, of zet ze aan in het storingsmenu van de simulator.',
+        'De pijlen en getallen komen uit het rekenmodel. Alle vier de oorzaken zitten erin. Oefen ze in het tabblad Oefenen, of zet ze aan in het storingsmenu van de simulator.',
       ],
       lawText: [
         'Alles samen volgt uit de **energiebalans** en de wetten uit de vorige hoofdstukken. Een handige samenvatting is de **warmtebalans**: uit de meetwaarden kun je U uitrekenen. Daalt U over de weken, dan wordt E-101 vuiler, ook als flow of setpoint veranderen.',
       ],
       rule: 'U = warmte ÷ (oppervlak × temperatuurverschil). Dalende U = vervuiling.',
       do: [
+        'Wat je doet hangt af van de oorzaak:',
+        { table: {
+          wrap: true,
+          head: ['Oorzaak', 'Wat doe je?'],
+          rows: [
+            ['Vervuiling in de pijpen', '{do_fouling}'],
+            ['Lucht in de mantel', '{do_air}'],
+            ['Condensaat blijft staan', '{do_flooded}'],
+            ['Versleten pompwaaier', '{do_wear}'],
+          ],
+        } },
+        'Bij vervuiling kies je wanneer je reinigt. Je hebt drie keuzes:',
         { ul: [
-          'Volg de vier signalen samen, als trend over weken. Leg ze naast het begin na de vorige reiniging.',
-          'Plan het reinigen ruim voordat TV-101 op 100 % komt. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Hier komt de klep op dag {day100} op 100 %.',
+          '**Doorgaan** als TV-101 pas over {decMargin} dagen of later op 100 % komt. Hier is dat op dag {day100}.',
+          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie.',
+          '**Reinigen** als het geplande reinigen te ver weg is. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Reken op {decCleanDays} dagen.',
+        ] },
+        'De stoomdruk verhogen is geen keuze voor de operator. De mantel kan niet boven de leidingdruk komen. Hij heeft een ontwerpdruk en een veiligheidsklep.',
+        { ul: [
+          'Volg de signalen samen, als trend over weken. Leg ze naast het begin na de vorige reiniging.',
           'Weeg ook de warmte mee. Q is op dag 150 al {qDrop} lager dan schoon, ook al staat TT-101 bijna op setpoint.',
           'Controleer na het reinigen of PT-102, PDT-104 en FT-103 terug zijn op hun schone waarden. Zo niet, zoek dan verder.',
         ] },

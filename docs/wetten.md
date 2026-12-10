@@ -1,7 +1,7 @@
 # Natuurwetten en formules — E-101
 
 Elk onderwerp in de leermodule hoort bij één of meer van onderstaande wetten.
-De nummers **[W1]..[W15]** komen terug in `src/model.js` en in de tests.
+De nummers **[W1]..[W16]** komen terug in `src/model.js` en in de tests.
 
 Afspraken:
 - Intern rekent het model in SI: Pa, K, W, kg/s, m, m³/s, s. Alleen voor
@@ -27,6 +27,9 @@ Storingen (options.faults):
   lucht y        ─► h_buiten↓ en T_s = T_sat((1−y)·p_mantel) [W13]          ─► PT-102↑, TT-106 iets onder T_sat
   ondergelopen φ ─► deel φ·A_o alleen voelbare warmte, poolbalans [W14]     ─► PT-102↑, TT-106 ver onder T_sat
   slijtage s     ─► H₀·(1 − s) in de pompkromme [W15], zelfde d_eff          ─► FT-103↓, PDT-104↓, Q↓
+
+Bediening (options.throughputFactor):
+  doorzet f      ─► V̇ = f·V̇_werkpunt [W16], Q = ṁ·c_p·(SP − T_in) ↓         ─► PT-102↓, TV-101↓, setpoint langer gehaald
 ```
 
 ---
@@ -600,6 +603,53 @@ algemene pomptheorie zoals in [W9].
 
 ---
 
+## [W16] Lagere doorzet — energiebalans bij minder flow
+
+**Principe:** de operator verlaagt de doorzet door E-101 (lager toerental van P-101,
+smoren in de persleiding of minder voeding; voor E-101 telt alleen de flow). Het
+model legt de flow vast op een deel f van het vrije werkpunt uit [W9]:
+
+```
+V̇           = f · V̇_werkpunt                         (0,3 ≤ f ≤ 1)
+Q           = ṁ·c_p·(SP − T_in)                       [W1]: evenredig met ṁ zolang TT-101 op setpoint staat
+ΔP_smoor    = ΔP_pomp(V̇) − ΔP_sys(V̇)  ≥ 0             [W9]: het overschot aan pompdruk wordt gesmoord
+```
+
+Met minder flow is minder warmte nodig. De regelaar heeft dan een lagere T_s nodig:
+NTU = U_o·A_o/(ṁ·c_p) wordt groter, terwijl U_o maar weinig daalt (h_binnen ∝ v^0,8,
+maar de vuillaag is de grootste weerstand).
+
+| Dag | Doorzet | PT-102 | TV-101 | FT-103 | PDT-104 | Q | TT-101 |
+|---|---|---|---|---|---|---|---|
+| 115 | 100 % | 9,44 bar(a) | 79,8 % | 72,7 m³/h | 1,37 bar | 756 kW | 115,0 °C |
+| 115 | 90 % | 8,09 bar(a) | 42,9 % | 65,5 m³/h | 1,11 bar | 680 kW | 115,0 °C |
+| 150 | 100 % | 9,68 bar(a) | 100 % | 70,6 m³/h | 1,41 bar | 724 kW | 114,7 °C |
+| 150 | 90 % | 8,47 bar(a) | 45,1 % | 63,5 m³/h | 1,15 bar | 660 kW | 115,0 °C |
+
+**Gedrag:** 10 % minder doorzet zet TV-101 van 79,8 naar 42,9 %. Dat is veel, omdat de
+klep vlak onder 100 % in het subkritische gebied werkt: daar levert een kleine
+verandering in stoombehoefte een grote verandering in klepstand op ([W10], H5).
+Omdat de vervuiling naar R_f∞ gaat ([W3]), haalt E-101 met 90 % doorzet in het
+model het setpoint zelfs blijvend. De prijs is productie: elke dag 10 % minder.
+
+**Oefening Beslissen:** doorgaan als TV-101 pas over ≥ 30 dagen (of pas na het
+geplande reinigen) op 100 % komt; doorzet verlagen als TT-101 daarmee tot het
+geplande reinigen op setpoint blijft en het productieverlies (1 − f)·dagen niet
+groter is dan een extra stop (3 dagen); anders reinigen.
+
+**Waarom niet de stoomdruk verhogen?** De manteldruk kan niet boven de leidingdruk
+komen ([W4], [W10]). De mantel heeft een ontwerpdruk en een veiligheidsklep; een
+hogere leidingdruk is een ontwerpbeslissing, niet de keuze van de operator.
+
+**Geldigheid:** T_in en het setpoint blijven gelijk. In werkelijkheid verandert bij
+een lagere doorzet ook de rest van het proces (bijv. de kolom); dat zit niet in dit
+model. Het model neemt aan dat de vervuilingssnelheid niet van de flow afhangt; in
+werkelijkheid groeit vervuiling bij lagere snelheid vaak sneller.
+
+**Bron:** energiebalans [W1]; pomp- en systeemkromme [W9].
+
+---
+
 ## Vergelijking van de oorzaken (demo-ernst, tabel H9)
 
 Uit `test/storingen.test.js`; het lesboek vult tabel H9 met dezelfde berekening.
@@ -628,7 +678,7 @@ Referentie: schone E-101, dag 0. Richting met een drempel van 0,5 %.
 | Leidingen | k = 5,6·10⁷ Pa/(m³/s)² → E-101 schoon 65 % van de kringwrijving |
 | Klep TV-101 | Kv_max 34 m³/h, lineair, x_k = 0,45 → schoon 50,6 % open |
 | Storingen | y_half 0,01; h_poel 600 W/(m²·K); c_w 4 200 J/(kg·K); demo-ernst y 0,05, φ 0,40, s 0,20 |
-| Oefening Beslissen | reinigen 3 dagen uit bedrijf; verhoogde leidingdruk 12 bar(a) |
+| Oefening Beslissen | reinigen 3 dagen uit bedrijf; doorzet verlagen naar 90 %; doorgaan bij ≥ 30 dagen marge; 5 situaties met gepland reinigen |
 
 Afgestemd gedrag: TV-101 op 100 % vanaf dag 129; circulatie −28 % tussen dag 0 en 150.
 

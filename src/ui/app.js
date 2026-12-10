@@ -628,6 +628,7 @@
       const s = M.solveSteadyState(CFG, opts);
       const d = M.signalDirections(ref, s);
       for (const k of ['pt102', 'pdt104', 'ft103', 'q']) out[`sig_${cause}_${k}`] = ARROW[d[k]];
+      out[`do_${cause}`] = t(`cause.${cause}.do`);   // zelfde actie als in de diagnose-oefening
       out[`sub_${cause}`] = u('K', s.shellSaturationTemperature - s.condensateTemperature, 1);
     }
     return out;
@@ -673,6 +674,8 @@
       ...faultVars(),
       foulDays: num(fd.foulingDays, 0), airPct: u('pct', fd.inertFraction * 100, 0),
       floodPct: u('pct', fd.floodedFraction * 100, 0), wearPct: u('pct', fd.impellerWear * 100, 0),
+      decMargin: num(CFG.demo.decision.marginDays, 0), decReduced: u('pct', CFG.demo.decision.reducedThroughput * 100, 0),
+      decCleanDays: num(CFG.demo.cleaningDays, 0),
       tin: u('degC', C(fl.inletTemperature), 0), sp: u('degC', C(fl.setpoint), 0), cp: u('JkgK', fl.heatCapacity, 0),
       n: String(ex.tubeCount), area: u('m2', s0.area, 1), len: u('m', ex.length, 0), di: u('mm', di * 1000, 0), diM: u('m', di, 3),
       header: u('bar', header / 1e5, 0), headerNum: num(header / 1e5, 0),
@@ -741,7 +744,7 @@
       if (b.table) {
         const head = b.table.head.map((h) => `<th scope="col">${inline(h)}</th>`).join('');
         const rows = b.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('');
-        return `<div class="tabelscroll"><table class="lestabel"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        return `<div class="tabelscroll"><table class="lestabel${b.table.wrap ? ' lestabel--tekst' : ''}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       }
       return '';
     }).join('');
@@ -1436,6 +1439,8 @@
     fb.innerHTML = `
       <p class="oef-oordeel">${esc(ok ? t('oef.diag.right') : t('oef.diag.wrong', { cause: t('cause.' + sit.cause) }))}</p>
       <p><strong>${esc(t(`cause.${sit.cause}.key`))}</strong></p>
+      <h4 class="oef-doe">${esc(t('oef.diag.do'))}</h4>
+      <p class="oef-actie">${esc(t(`cause.${sit.cause}.do`))}</p>
       <p>${esc(t(`cause.${sit.cause}.why`))}</p>
       ${ok ? '' : `<p>${esc(t('oef.diag.yourPick', { cause: t('cause.' + choice), expect: t(`cause.${choice}.expect`) }))}</p>`}
       <div class="tabelscroll"><table class="lestabel"><caption>${esc(t('oef.diag.seen'))}</caption>
@@ -1454,116 +1459,143 @@
   }
 
   // ---- Beslissen ----
-  const DEC_DAYS = [40, 70, 95, 115, 135];
-  const DEC_H = 45;             // dagen vooruit
-  const dec = { day: null, choice: null, i: 0 };
+  // Situaties (dag sinds reinigen, gepland reinigen over N dagen), doorzet en marge: src/config.js
+  const DEC = CFG.demo.decision;
+  const DEC_H = 45;             // dagen vooruit, of tot het geplande reinigen als dat eerder is
+  const DEC_KEYS = ['continue', 'reduce', 'clean'];
+  const dec = { i: 0, choice: null };
+  const decCase = () => DEC.cases[dec.i];
 
-  function decisionOutcomes(D) {
-    const cd = CFG.demo.cleaningDays;
-    const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
-    const run = (fn) => Array.from({ length: DEC_H + 1 }, (_, i) => fn(i));
-    const solve = (c, tsc) => toPoint(M.solveSteadyState(c, { time: tsc * DAY }), 0, tsc);
-    const series = {
-      continue: run((i) => solve(CFG, D + i)),
-      raise: run((i) => solve(high, D + i)),
-      clean: run((i) => (i < cd ? null : solve(CFG, i - cd))),
-    };
-    const out = {};
-    for (const [k, pts] of Object.entries(series)) {
-      const on = pts.filter(Boolean);
-      out[k] = {
-        pts,
-        sat: pts.findIndex((p) => p && isSaturated(p)),
-        minTt: Math.min(...on.map((p) => p.tt101)),
-        heat: pts.reduce((a, p) => a + (p ? p.q : 0), 0) * 24 / 1000,   // MWh
-      };
-    }
-    return out;
-  }
-
-  // Dag waarop TV-101 op 100 % komt zonder reinigen, bij de gewone en de verhoogde leidingdruk
+  // Dag waarop TV-101 op 100 % komt zonder reinigen, bij volle en verlaagde doorzet (Infinity = niet binnen MAX_DAY)
   let SAT_DAYS = null;
   function saturationDays() {
     if (!SAT_DAYS) {
-      const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
-      let raised = -1;
-      for (let d = 0; d <= MAX_DAY && raised < 0; d++) if (M.solveSteadyState(high, { time: d * DAY }).control === 'VALVE_SATURATED') raised = d;
-      SAT_DAYS = { normal: base().findIndex((b) => isSaturated(b.p)), raised: raised < 0 ? MAX_DAY : raised };
+      let reduced = Infinity;
+      for (let d = 0; d <= MAX_DAY && reduced === Infinity; d++) {
+        if (M.solveSteadyState(CFG, { time: d * DAY, throughputFactor: DEC.reducedThroughput }).control === 'VALVE_SATURATED') reduced = d;
+      }
+      const normal = base().findIndex((b) => isSaturated(b.p));
+      SAT_DAYS = { normal: normal < 0 ? Infinity : normal, reduced };
     }
     return SAT_DAYS;
   }
 
-  function verdicts(margin) {
-    if (margin >= 30) return { continue: 'best', clean: 'ok', raise: 'bad' };
-    return { clean: 'best', raise: 'ok', continue: 'bad' };
+  /**
+   * Adviesregel:
+   * - doorgaan als TV-101 pas over ≥ marge dagen op 100 % komt (of pas na het geplande reinigen);
+   * - doorzet verlagen als overbrugging: TT-101 blijft dan op setpoint tot het geplande reinigen,
+   *   en het productieverlies (1 − f)·dagen is niet groter dan een extra stop;
+   * - anders reinigen.
+   */
+  function decisionAdvice(c) {
+    const sd = saturationDays();
+    const margin = sd.normal - c.day;
+    const loss = (1 - DEC.reducedThroughput) * c.plannedIn;
+    let best;
+    if (margin >= DEC.marginDays || margin >= c.plannedIn) best = 'continue';
+    else if (sd.reduced >= c.day + c.plannedIn && loss <= CFG.demo.cleaningDays) best = 'reduce';
+    else best = 'clean';
+    const verdict = best === 'continue' ? { continue: 'best', clean: 'ok', reduce: 'bad' }
+      : best === 'reduce' ? { reduce: 'best', clean: 'ok', continue: 'bad' }
+      : { clean: 'best', reduce: 'ok', continue: 'bad' };
+    return { best, verdict, margin, loss };
+  }
+
+  function decisionOutcomes(c) {
+    const H = Math.min(DEC_H, c.plannedIn);
+    const cd = CFG.demo.cleaningDays;
+    const f = DEC.reducedThroughput;
+    const run = (fn) => Array.from({ length: H + 1 }, (_, i) => fn(i));
+    const solve = (tsc, opts) => toPoint(M.solveSteadyState(CFG, Object.assign({ time: tsc * DAY }, opts)), 0, tsc);
+    const series = {
+      continue: run((i) => solve(c.day + i)),
+      reduce: run((i) => solve(c.day + i, { throughputFactor: f })),
+      clean: run((i) => (i < cd ? null : solve(i - cd))),
+    };
+    const loss = { continue: 0, reduce: (1 - f) * H, clean: Math.min(cd, H + 1) };
+    const out = { H };
+    for (const [k, pts] of Object.entries(series)) {
+      const on = pts.filter(Boolean);
+      out[k] = { pts, sat: pts.findIndex((p) => p && isSaturated(p)), below: on.filter(isBelowSp).length, minTt: Math.min(...on.map((p) => p.tt101)), loss: loss[k] };
+    }
+    return out;
+  }
+
+  function choiceLabel(k) {
+    if (k === 'reduce') return t('oef.dec.reduce', { f: u('pct', DEC.reducedThroughput * 100, 0) });
+    if (k === 'clean') return t('oef.dec.clean', { d: CFG.demo.cleaningDays });
+    return t('oef.dec.continue');
   }
 
   function renderDecision() {
-    const D = dec.day;
-    const p = base()[D].p;
-    const choiceLabel = {
-      continue: t('oef.dec.continue'),
-      raise: t('oef.dec.raise', { p: u('bar', CFG.demo.raisedHeaderPressure / 1e5, 0) }),
-      clean: t('oef.dec.clean', { d: CFG.demo.cleaningDays }),
-    };
+    const c = decCase();
+    const p = base()[c.day].p;
     const vals = ['pt102', 'valve', 'tt101', 'ft103', 'pdt104', 'q'].map((k) => `<div><dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd></div>`).join('');
     let result = '';
     if (dec.choice) {
-      const o = decisionOutcomes(D);
-      const day100 = saturationDays().normal;
-      const margin = day100 - D;
-      const v = verdicts(margin);
-      const when = (x) => (x.sat < 0 ? t('oef.dec.never', { h: DEC_H }) : x.sat === 0 ? t('oef.dec.now') : t('oef.dec.inDays', { d: x.sat }));
-      const rows = ['continue', 'raise', 'clean'].map((k) => `<tr class="${k === dec.choice ? 'is-gekozen' : ''}">
-        <th scope="row">${esc(choiceLabel[k])}</th><td>${esc(when(o[k]))}</td><td>${esc(u('degC', o[k].minTt, 1))}</td>
-        <td>${esc(u('MWh', o[k].heat, 0))}</td><td class="oordeel--${v[k]}">${esc(t('oef.dec.' + v[k]))}</td></tr>`).join('');
-      const advice = margin <= 0 ? t('oef.dec.adviceSat') : margin >= 30 ? t('oef.dec.adviceEarly', { margin }) : t('oef.dec.adviceLate', { margin });
-      const gain = Math.max(0, saturationDays().raised - day100);
-      const lines = [
-        { pts: o.continue.pts.map((q, i) => [i, q.q]) },
-        { pts: o.raise.pts.map((q, i) => [i, q.q]), cls: 'lijn--2' },
-        { pts: o.clean.pts.map((q, i) => [i, q ? q.q : 0]), cls: 'lijn--3' },
-      ];
-      const legend = ['continue', 'raise', 'clean'].map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel[k])}</li>`).join('');
+      const o = decisionOutcomes(c);
+      const a = decisionAdvice(c);
+      const v = a.verdict;
+      const days = (n) => u('days', n, n % 1 ? 1 : 0);
+      const when = (x) => (x.sat < 0 ? t('oef.dec.never') : x.sat === 0 ? t('oef.dec.now') : t('oef.dec.inDays', { d: x.sat }));
+      const rows = DEC_KEYS.map((k) => `<tr class="${k === dec.choice ? 'is-gekozen' : ''}">
+        <th scope="row">${esc(choiceLabel(k))}</th><td>${esc(when(o[k]))}</td><td>${esc(days(o[k].below))}</td><td>${esc(u('degC', o[k].minTt, 1))}</td>
+        <td>${esc(days(o[k].loss))}</td><td class="oordeel--${v[k]}">${esc(t('oef.dec.' + v[k]))}</td></tr>`).join('');
+      const vars = {
+        margin: a.margin, plan: c.plannedIn, loss: num(a.loss, 1), cd: CFG.demo.cleaningDays,
+        f: u('pct', DEC.reducedThroughput * 100, 0), marginRule: DEC.marginDays,
+      };
+      const sat = a.margin <= 0 ? t('oef.dec.adviceSatPrefix') + ' ' : '';
+      const advice = sat + t(`oef.dec.advice.${a.best}`, vars);
+      const red = toPoint(M.solveSteadyState(CFG, { time: c.day * DAY, throughputFactor: DEC.reducedThroughput }), 0, c.day);
+      const sp = p.sp;
+      const ttMin = Math.min(...DEC_KEYS.map((k) => o[k].minTt));
+      dec.plot = {
+        H: o.H, sp, lo: Math.floor((Math.min(ttMin, sp) - 0.3) * 2) / 2, hi: sp + 0.5,
+        lines: [
+          { pts: o.continue.pts.map((q, i) => [i, q.tt101]) },
+          { pts: o.reduce.pts.map((q, i) => [i, q.tt101]), cls: 'lijn--2' },
+          { pts: o.clean.pts.map((q, i) => (q ? [i, q.tt101] : null)).filter(Boolean), cls: 'lijn--3' },
+        ],
+      };
+      const legend = DEC_KEYS.map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel(k))}</li>`).join('');
       result = `
         <div class="oef-terug ${v[dec.choice] === 'best' ? 'is-goed' : v[dec.choice] === 'bad' ? 'is-fout' : ''}">
-          <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel[dec.choice], verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
+          <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
           <p>${esc(advice)}</p>
-          <p>${esc(t('oef.dec.raiseNote', { gain }))}</p>
-          <p>${esc(t('oef.dec.heatNote', { qDrop: u('pct', (1 - p.q / base()[0].p.q) * 100, 0) }))}</p>
+          <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p) }))}</p>
+          <p><strong>${esc(t('oef.dec.steamTitle'))}</strong> ${esc(t('oef.dec.steamNote'))}</p>
         </div>
-        <div class="tabelscroll"><table class="lestabel dec-tabel"><thead><tr>
-          <th scope="col">${esc(t('oef.dec.colChoice'))}</th><th scope="col">${esc(t('oef.dec.col100'))}</th>
-          <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colQ', { h: DEC_H }))}</th>
+        <div class="tabelscroll"><table class="lestabel dec-tabel"><caption>${esc(t('oef.dec.caption', { h: o.H }))}</caption><thead><tr>
+          <th scope="col">${esc(t('oef.dec.colChoice'))}</th><th scope="col">${esc(t('oef.dec.col100'))}</th><th scope="col">${esc(t('oef.dec.colBelow'))}</th>
+          <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colLoss'))}</th>
           <th scope="col">${esc(t('oef.dec.colVerdict'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="hint">${esc(t('oef.dec.lossHint', { f: vars.f, cd: vars.cd }))}</p>
         <div class="dec-plot"></div>
         <ul class="legenda">${legend}</ul>
         <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(8)} · ${lessonLink(9)}</p>`;
-      dec.lines = lines;
     }
     $('#besluit-inhoud').innerHTML = `
-      <p>${esc(t('oef.dec.intro', { h: DEC_H }))}</p>
-      <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: D }))}</strong></p>
+      <p>${esc(t('oef.dec.intro'))}</p>
+      <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: c.day }))}</strong> ${esc(t('oef.dec.planned', { plan: c.plannedIn }))}</p>
       <dl class="nu lab__waarden">${vals}</dl>
       <fieldset class="oef-keuze"><legend>${esc(t('oef.dec.question'))}</legend>
-        ${['continue', 'raise', 'clean'].map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel[k])}</button>`).join('')}
+        ${DEC_KEYS.map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel(k))}</button>`).join('')}
       </fieldset>
       ${result}
       <button type="button" class="knop" id="besluit-ander">${esc(t('oef.dec.other'))}</button>`;
     const plotHost = document.querySelector('#besluit-inhoud .dec-plot');
     if (plotHost) {
-      const qMax = Math.max(...dec.lines.flatMap((l) => l.pts.map((q) => q[1])));
+      const P = dec.plot;
       plotGrid(plotHost, [(w, h) => miniPlot({
-        w, h: Math.max(h, 230), x: [0, DEC_H], y: [0, qMax * 1.15], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
-        aria: t('oef.dec.plotAria'), lines: dec.lines,
+        w, h: Math.max(h, 230), x: [0, P.H], y: [P.lo, P.hi], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
+        aria: t('oef.dec.plotAria'), lines: P.lines, hlines: [{ y: P.sp, label: t('trend.setpoint'), left: true }],
       })], 300);
     }
   }
 
-  function newDecision(day) {
-    dec.i = day !== undefined ? DEC_DAYS.indexOf(day) : (dec.i + 1) % DEC_DAYS.length;
-    if (dec.i < 0) dec.i = 0;
-    dec.day = day !== undefined ? day : DEC_DAYS[dec.i];
+  function newDecision(index) {
+    dec.i = index !== undefined ? index : (dec.i + 1) % DEC.cases.length;
     dec.choice = null;
     renderDecision();
   }
@@ -1584,7 +1616,7 @@
       if (ev.target.closest('#besluit-ander')) newDecision();
     });
     newRound();
-    newDecision(DEC_DAYS[0]);
+    newDecision(0);
   }
 
   // Voor tests en screenshots
@@ -1595,7 +1627,12 @@
     current: () => (diag.current ? diag.current.cause : null),
     state: () => ({ index: diag.index, score: diag.score, deck: diag.deck.slice(), answered: diag.answered }),
   };
-  const DEC_API = { open: (day) => { setTab('oefenen'); newDecision(day); }, choose: (k) => { dec.choice = k; renderDecision(); } };
+  const DEC_API = {
+    open: (index) => { setTab('oefenen'); newDecision(index); },
+    choose: (k) => { dec.choice = k; renderDecision(); },
+    best: (index) => decisionAdvice(DEC.cases[index]).best,
+    count: () => DEC.cases.length,
+  };
 
   // ------------------------------------------------------------------
   // Opstarten

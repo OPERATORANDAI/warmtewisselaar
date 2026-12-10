@@ -89,7 +89,18 @@
       days: [0, 30, 60, 90, 120, 150],
       horizonDays: 180,
       cleaningDays: 3,              // dagen uit bedrijf voor reinigen (oefening Beslissen)
-      raisedHeaderPressure: 12e5,   // Pa, stoomleiding verhoogd (oefening Beslissen)
+      // Oefening Beslissen [W16]: doorzet verlagen als overbrugging naar het geplande reinigen
+      decision: {
+        reducedThroughput: 0.9,     // - (aandeel van de normale circulatie bij verlaagde doorzet)
+        marginDays: 30,             // d, doorgaan als TV-101 pas na zoveel dagen op 100 % komt
+        cases: [                    // dag sinds reinigen, gepland reinigen over N dagen
+          { day: 40, plannedIn: 60 },
+          { day: 70, plannedIn: 40 },
+          { day: 115, plannedIn: 25 },
+          { day: 120, plannedIn: 45 },
+          { day: 135, plannedIn: 14 },
+        ],
+      },
     },
   };
 });

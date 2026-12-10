@@ -6,9 +6,10 @@
  *   tekst gebeurt later via de taaltabel.
  * - Intern uitsluitend SI-eenheden: Pa, K, W, kg/s, m, m³/s, s.
  * - Elke formule staat met eenheden, geldigheid en bron in docs/wetten.md;
- *   de nummers [W1]..[W15] verwijzen daarnaar.
+ *   de nummers [W1]..[W16] verwijzen daarnaar.
  * - Storingen [W13]–[W15]: lucht in de mantel, ondergelopen oppervlak en een
  *   versleten pompwaaier, via options.faults van solveSteadyState.
+ * - Lagere doorzet [W16] via options.throughputFactor (oefening Beslissen).
  * - Werkt in Node (require) en in de browser (window.HXModel), zodat het
  *   later in één offline HTML-bestand kan worden opgenomen.
  *
@@ -440,7 +441,8 @@
    * @param options { time: s sinds reiniging (standaard 0),
    *                  valveOpening: 0..1 voor handbediening; weglaten = regelaar TIC-101,
    *                  faults: { inertFraction 0..0,5 [W13], floodedFraction 0..0,95 [W14],
-   *                            impellerWear 0..0,9 [W15] } — weglaten = geen storing }
+   *                            impellerWear 0..0,9 [W15] } — weglaten = geen storing,
+   *                  throughputFactor: 0,3..1 — lagere doorzet [W16], weglaten = 1 }
    * @returns object met SI-grootheden en statuscodes.
    */
   function solveSteadyState(cfg, options) {
@@ -457,6 +459,7 @@
     const y = clamp(fo.inertFraction || 0, 0, 0.5);
     const phi = clamp(fo.floodedFraction || 0, 0, 0.95);
     const wear = clamp(fo.impellerWear || 0, 0, 0.9);
+    const throughput = opts.throughputFactor === undefined ? 1 : clamp(opts.throughputFactor, 0.3, 1);
     // [W15] Versleten waaier: lagere opvoerhoogte H₀ in de pompkromme
     const pumpCfg = wear > 0
       ? Object.assign({}, cfg, { pump: Object.assign({}, cfg.pump, { shutoffHead: cfg.pump.shutoffHead * (1 - wear) }) })
@@ -470,7 +473,9 @@
 
     // Hydrauliek: werkpunt pomp P-101 in de gesloten kring
     const op = operatingPoint(pumpCfg, dEff);
-    const flow = op.flow;
+    // [W16] Lagere doorzet: de operator zet de circulatie op een deel f van het vrije werkpunt
+    // (lager toerental of smoren); E-101 ziet alleen de lagere volumestroom.
+    const flow = op.flow * throughput;
     const hyd = exchangerPressureDrop(flow, cfg, dEff);
 
     // Warmteoverdracht
@@ -551,7 +556,9 @@
       flow, massFlow, velocity: hyd.velocity, reynolds: hyd.reynolds,
       frictionFactor: hyd.frictionFactor,
       exchangerPressureDrop: hyd.total, exchangerFrictionDrop: hyd.friction,
-      pumpPressure: op.pumpPressure,
+      pumpPressure: pumpPressure(flow, pumpCfg),
+      throttlePressureDrop: Math.max(0, pumpPressure(flow, pumpCfg) - systemPressure(flow, cfg, dEff)),   // 0 zonder smoren
+      throughputFactor: throughput,
       // warmteoverdracht
       prandtl: pr, nusselt: nu, hInside: hIn, hOutside: hOut,
       U: phi > 0 ? UA / area : uo.U, resistances: uo.resistances,

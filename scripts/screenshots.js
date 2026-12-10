@@ -143,6 +143,9 @@ async function main() {
     await check('dag 0 op setpoint', `!document.getElementById('status').classList.contains('status--alarm')`);
     await check('info toont formule', `!!document.querySelector('#info .formule')`);
     await shot('schema-dag000');
+    await ui.pick('tt106');
+    await check('schema: TT-106 met uitleg en wet', `/TT-106/.test(document.getElementById('info').textContent) && /onderkoeling/.test(document.getElementById('info').textContent) && !!document.querySelector('#info .formule')`);
+    await shot('schema-tt106');
     await ui.day(150); await ui.pick('tv101');
     await check('dag 150 alarm', `document.getElementById('status').classList.contains('status--alarm')`);
     await shot('schema-dag150');
@@ -188,8 +191,9 @@ async function main() {
     await check('diagnose: geen oorzaak verklapt', `!/Vervuiling in de pijpen|Lucht in de mantel|blijft in de mantel staan|Versleten pompwaaier/.test(document.querySelector('#diag-inhoud').textContent.replace(document.querySelector('#diag-inhoud .oef-keuze').textContent, ''))`);
     await shot('oefenen-diagnose-vraag');
     // Eerste situatie fout beantwoorden: terugkoppeling met doorslaggevend instrument en verwachting
-    const wrong = await evaluate(`(() => { const c = HXApp.diagnosis.current(); const w = ['fouling','air','flooded','wear'].find((x) => x !== c); document.querySelector('#diag-inhoud [data-oorzaak="' + w + '"]').click(); return w; })()`);
+    await evaluate(`(() => { const c = HXApp.diagnosis.current(); const w = ['fouling','air','flooded','wear'].find((x) => x !== c); document.querySelector('#diag-inhoud [data-oorzaak="' + w + '"]').click(); })()`);
     await check('diagnose fout: juiste en foute keuze gemarkeerd', `!!document.querySelector('#diag-inhoud .oef-optie.is-juist') && !!document.querySelector('#diag-inhoud .oef-optie.is-fout') && /Doorslaggevend/.test(document.getElementById('diag-terug').textContent)`);
+    await check('diagnose: "Wat doe je?" met de actie bij de oorzaak', `(() => { const fb = document.getElementById('diag-terug'); return /Wat doe je\\?/.test(fb.textContent) && fb.querySelector('.oef-actie').textContent.length > 20; })()`);
     await shot('oefenen-diagnose-terugkoppeling');
     // Rest goed beantwoorden: score 7 van 8
     for (let i = 1; i < 8; i++) {
@@ -199,17 +203,19 @@ async function main() {
     }
     await evaluate(`document.getElementById('diag-verder').click()`);
     await check('diagnose: eindscore 7 van 8', `/7 van de 8/.test(document.getElementById('diag-inhoud').textContent)`);
-    void wrong;
-    // Beslissen: dag 115, reinigen is de beste keuze
-    await evaluate(`HXApp.decision.open(115)`);
-    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="clean"]').click()`);
-    await check('beslissen dag 115: reinigen is beste keuze', `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent) && !!document.querySelector('#besluit-inhoud .dec-plot svg')`);
-    await check('beslissen: geen NaN of ontbrekende tekst', `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('besluit').textContent)`);
-    await evaluate(`HXApp.decision.open(40)`);
-    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="continue"]').click()`);
-    await check('beslissen dag 40: doorgaan is beste keuze', `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent)`);
-    await evaluate(`HXApp.decision.open(115)`);
-    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="raise"]').click()`);
+    // Beslissen: elke situatie heeft de verwachte beste keuze, en de knop met die keuze krijgt "Beste keuze"
+    const expectedBest = ['continue', 'continue', 'reduce', 'clean', 'reduce'];
+    await check('beslissen: 5 situaties', `HXApp.decision.count() === ${expectedBest.length}`);
+    for (let i = 0; i < expectedBest.length; i++) {
+      await check(`beslissen situatie ${i + 1}: beste keuze ${expectedBest[i]}`, `HXApp.decision.best(${i}) === '${expectedBest[i]}'`);
+      await evaluate(`HXApp.decision.open(${i})`);
+      await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="${expectedBest[i]}"]').click()`);
+      await check(`beslissen situatie ${i + 1}: oordeel en grafiek`, `/Beste keuze/.test(document.querySelector('#besluit-inhoud .oef-oordeel').textContent) && !!document.querySelector('#besluit-inhoud .dec-plot svg')`);
+      await check(`beslissen situatie ${i + 1}: geen NaN of ontbrekende tekst`, `!/NaN|undefined|Infinity|\\[[a-z]+\\.[a-zA-Z0-9.]+\\]/.test(document.getElementById('besluit').textContent)`);
+    }
+    await check('beslissen: geen keuze "stoomdruk verhogen" meer, wel de uitleg', `!document.querySelector('[data-keuze="raise"]') && /veiligheidsklep/.test(document.getElementById('besluit').textContent)`);
+    await evaluate(`HXApp.decision.open(2)`);
+    await evaluate(`document.querySelector('#besluit-inhoud [data-keuze="reduce"]').click()`);
     await evaluate(`HXApp.diagnosis.newRound(7)`);
     await evaluate(`document.getElementById('besluit').scrollIntoView()`);
     await shot('oefenen-beslissen');
@@ -225,6 +231,9 @@ async function main() {
       await check(`H${n}: verdieping met formule`, `!!document.querySelector('#les details.verdieping .formule')`);
       await check(`H${n}: schuif bewegen werkt`, `(() => { const i = document.querySelector('#les .lab input[type=range]'); i.value = i.max; i.dispatchEvent(new Event('input', { bubbles: true })); return !/NaN|undefined/.test(document.querySelector('#les .lab').textContent); })()`);
     }
+    await evaluate(`window.HXApp.openLesson(9)`);
+    await check('H9: acties per oorzaak en de drie beslissingen', `(() => { const x = document.getElementById('les').textContent; return /Ontlucht de mantel/.test(x) && /Doorzet verlagen/.test(x) && /veiligheidsklep/.test(x); })()`);
+    await shot('lesboek-h9');
     // Links vanuit het schema en de simulator
     await ui.tab('schema'); await ui.pick('tv101');
     await evaluate(`document.querySelector('#info a[data-les]').click()`);

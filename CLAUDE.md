@@ -11,7 +11,7 @@ Licentie MIT, © 2026 Wouter de Weerd.
    Alleen algemene techniek en natuurwetten. Gebruik generieke ISA-tags.
 2. **Natuurwet bij elk onderwerp.** Elk onderwerp in de module wordt expliciet
    gekoppeld aan de geldende natuurwet en formule. Elke formule staat in
-   `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W15]).
+   `docs/wetten.md` met eenheden, geldigheidsgebied en bron ([W1]..[W16]).
 3. **Taaltabel.** Alle schermtekst komt in een taaltabel, zodat er later een
    Engelse versie kan komen (`src/i18n.js` en, voor het lesboek, `src/i18n-lessen.js`). Het rekenmodel geeft alleen getallen en statuscodes
    terug (bijv. `VALVE_SATURATED`), nooit tekst.
@@ -58,6 +58,9 @@ Licentie MIT, © 2026 Wouter de Weerd.
     gemengde poel (T_p, h_poel = 600) geeft alleen voelbare warmte. Poolbalans
     ṁ_stoom·c_w·(T_s − T_p) = Q_poel, met bisectie op T_p. Het condensaat verlaat de mantel op T_p.
 15. Versleten waaier [W15]: H₀·(1 − s) in de pompkromme, V̇_max gelijk.
+16. Lagere doorzet [W16]: `options.throughputFactor` f legt V̇ = f·V̇_werkpunt vast (smoren of lager toerental;
+    het overschot aan pompdruk komt terug als throttlePressureDrop). T_in en SP gelijk, dus Q daalt met f.
+    Door de asymptotische vervuiling haalt E-101 met f = 0,9 het setpoint in het model blijvend.
     Via `options.faults` {inertFraction, floodedFraction, impellerWear}; met ernst 0 is de uitkomst bit-gelijk aan het basismodel.
 
 ## Structuur
@@ -74,7 +77,7 @@ scripts/build.js  bouwt dist/index.html
 scripts/screenshots.js  Edge headless: consolefouten + screenshots (docs/screenshots/)
 scripts/trend.js  tabel van het verloop over de demo-tijdas (npm run trend)
 scripts/if97-referentie.js  IF97 regio 1+2 (h_f, h_g): bron van de r-tabel, gecontroleerd tegen de norm
-docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W15])
+docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
 ```
 
 ## Status
@@ -132,10 +135,14 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W15])
 - Simulator: storingsmenu (3 schuiven + alles uit), TT-106 in het DCS-beeld, 7e trend onderkoeling,
   actieve storing in de statusbalk.
 - Tabblad Oefenen: diagnose (8 situaties, elke oorzaak 2×, willekeurige ernst/achtergrond/begindag,
-  30 dagen trend, terugkoppeling met doorslaggevend instrument en wet, score) en beslissen
-  (dag 40/70/95/115/135; doorgaan, 12 bar(a) of reinigen met 3 dagen stop; gevolgen over 45 dagen;
-  advies: doorgaan bij ≥ 30 dagen marge tot klep 100 %, anders reinigen). `HXApp.diagnosis.newRound(seed)`
-  geeft een herhaalbare ronde (mulberry32).
+  30 dagen trend, terugkoppeling met doorslaggevend instrument, "Wat doe je?" en wet, score) en beslissen.
+  `HXApp.diagnosis.newRound(seed)` geeft een herhaalbare ronde (mulberry32).
+- Beslissen (bijgewerkt 2026-12-10): keuzes doorgaan, doorzet verlagen (90 %) of nu reinigen (3 dagen).
+  Situaties met een gepland reinigen staan in `config.demo.decision.cases`. Regel: doorgaan als TV-101 pas
+  over ≥ 30 dagen (of na het geplande reinigen) op 100 % komt; doorzet verlagen als TT-101 daarmee tot het
+  geplande reinigen op setpoint blijft en (1 − f)·dagen ≤ 3 dagen stop; anders reinigen. Stoomdruk verhogen
+  is bewust géén keuze: de mantel heeft een ontwerpdruk en een veiligheidsklep (staat in de terugkoppeling).
+- Acties per oorzaak staan één keer in de taaltabel (`cause.<oorzaak>.do`); H9 toont ze via {do_<oorzaak>}.
 - Edge-test: storingen via de schuiven met richtingcontrole, volledige diagnoseronde (7/8), beslissen.
 
 **Volgende stap:** nog niet bepaald.

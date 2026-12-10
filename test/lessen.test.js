@@ -85,8 +85,8 @@ test('elke {plaatshouder} in de lestekst wordt door de app uit het model ingevul
       ...[...l.quiz, l.deepQuiz].flatMap((q) => [q.q, q.why, ...q.options])];
     for (const s of all) {
       for (const [, k] of s.matchAll(/\{(\w+)\}/g)) {
-        // sig_<oorzaak>_<signaal> en sub_<oorzaak> maakt de app per oorzaak aan (zie storingen.test.js)
-        const generated = /^(sig|sub)_/.test(k) && app.includes('`sig_${') && app.includes('`sub_${');
+        // sig_<oorzaak>_<signaal>, sub_<oorzaak> en do_<oorzaak> maakt de app per oorzaak aan (zie storingen.test.js)
+        const generated = /^(sig|sub|do)_/.test(k) && app.includes('`sig_${') && app.includes('`sub_${') && app.includes('`do_${');
         assert.ok(keys.has(k) || generated, `H${n}: onbekende plaatshouder {${k}}`);
       }
     }

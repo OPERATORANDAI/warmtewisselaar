@@ -572,6 +572,13 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 }
 /* Diagnose op een smal scherm: DCS-beeld leesbaar houden, binnen het kader horizontaal schuiven */
 @media (max-width: 640px) { .oef-dcs svg { min-width: 640px; } }
+
+/* Lestabel met lopende tekst (acties in H9) */
+.tabelscroll .lestabel--tekst td { white-space: normal; text-align: left; min-width: 14rem; }
+.tabelscroll .lestabel--tekst th[scope='row'] { white-space: normal; vertical-align: top; }
+.oef-doe { font-size: 0.95rem; margin: 10px 0 2px; }
+.oef-actie { font-weight: 600; }
+.lestabel--tekst thead th { text-align: left; }
 </style>
 </head>
 <body>
@@ -778,7 +785,18 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       days: [0, 30, 60, 90, 120, 150],
       horizonDays: 180,
       cleaningDays: 3,              // dagen uit bedrijf voor reinigen (oefening Beslissen)
-      raisedHeaderPressure: 12e5,   // Pa, stoomleiding verhoogd (oefening Beslissen)
+      // Oefening Beslissen [W16]: doorzet verlagen als overbrugging naar het geplande reinigen
+      decision: {
+        reducedThroughput: 0.9,     // - (aandeel van de normale circulatie bij verlaagde doorzet)
+        marginDays: 30,             // d, doorgaan als TV-101 pas na zoveel dagen op 100 % komt
+        cases: [                    // dag sinds reinigen, gepland reinigen over N dagen
+          { day: 40, plannedIn: 60 },
+          { day: 70, plannedIn: 40 },
+          { day: 115, plannedIn: 25 },
+          { day: 120, plannedIn: 45 },
+          { day: 135, plannedIn: 14 },
+        ],
+      },
     },
   };
 });
@@ -793,9 +811,10 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
  *   tekst gebeurt later via de taaltabel.
  * - Intern uitsluitend SI-eenheden: Pa, K, W, kg/s, m, m³/s, s.
  * - Elke formule staat met eenheden, geldigheid en bron in docs/wetten.md;
- *   de nummers [W1]..[W15] verwijzen daarnaar.
+ *   de nummers [W1]..[W16] verwijzen daarnaar.
  * - Storingen [W13]–[W15]: lucht in de mantel, ondergelopen oppervlak en een
  *   versleten pompwaaier, via options.faults van solveSteadyState.
+ * - Lagere doorzet [W16] via options.throughputFactor (oefening Beslissen).
  * - Werkt in Node (require) en in de browser (window.HXModel), zodat het
  *   later in één offline HTML-bestand kan worden opgenomen.
  *
@@ -1227,7 +1246,8 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
    * @param options { time: s sinds reiniging (standaard 0),
    *                  valveOpening: 0..1 voor handbediening; weglaten = regelaar TIC-101,
    *                  faults: { inertFraction 0..0,5 [W13], floodedFraction 0..0,95 [W14],
-   *                            impellerWear 0..0,9 [W15] } — weglaten = geen storing }
+   *                            impellerWear 0..0,9 [W15] } — weglaten = geen storing,
+   *                  throughputFactor: 0,3..1 — lagere doorzet [W16], weglaten = 1 }
    * @returns object met SI-grootheden en statuscodes.
    */
   function solveSteadyState(cfg, options) {
@@ -1244,6 +1264,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     const y = clamp(fo.inertFraction || 0, 0, 0.5);
     const phi = clamp(fo.floodedFraction || 0, 0, 0.95);
     const wear = clamp(fo.impellerWear || 0, 0, 0.9);
+    const throughput = opts.throughputFactor === undefined ? 1 : clamp(opts.throughputFactor, 0.3, 1);
     // [W15] Versleten waaier: lagere opvoerhoogte H₀ in de pompkromme
     const pumpCfg = wear > 0
       ? Object.assign({}, cfg, { pump: Object.assign({}, cfg.pump, { shutoffHead: cfg.pump.shutoffHead * (1 - wear) }) })
@@ -1257,7 +1278,9 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
 
     // Hydrauliek: werkpunt pomp P-101 in de gesloten kring
     const op = operatingPoint(pumpCfg, dEff);
-    const flow = op.flow;
+    // [W16] Lagere doorzet: de operator zet de circulatie op een deel f van het vrije werkpunt
+    // (lager toerental of smoren); E-101 ziet alleen de lagere volumestroom.
+    const flow = op.flow * throughput;
     const hyd = exchangerPressureDrop(flow, cfg, dEff);
 
     // Warmteoverdracht
@@ -1338,7 +1361,9 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       flow, massFlow, velocity: hyd.velocity, reynolds: hyd.reynolds,
       frictionFactor: hyd.frictionFactor,
       exchangerPressureDrop: hyd.total, exchangerFrictionDrop: hyd.friction,
-      pumpPressure: op.pumpPressure,
+      pumpPressure: pumpPressure(flow, pumpCfg),
+      throttlePressureDrop: Math.max(0, pumpPressure(flow, pumpCfg) - systemPressure(flow, cfg, dEff)),   // 0 zonder smoren
+      throughputFactor: throughput,
       // warmteoverdracht
       prandtl: pr, nusselt: nu, hInside: hIn, hOutside: hOut,
       U: phi > 0 ? UA / area : uo.U, resistances: uo.resistances,
@@ -1584,6 +1609,10 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'cause.wear': 'Versleten pompwaaier',
       'cause.fouling.key': 'Doorslaggevend: PDT-104 stijgt terwijl FT-103 daalt, en alles verandert geleidelijk.',
       'cause.fouling.why': 'Een vuillaag maakt de pijpen nauwer. Een iets nauwere pijp geeft veel meer drukval (Darcy-Weisbach), dus PDT-104 stijgt en de pomp levert minder flow. De laag isoleert ook, dus PT-102 moet omhoog. Vervuiling groeit langzaam, zonder sprong.',
+      'cause.fouling.do': 'Plan het reinigen. Volg de trend van PT-102 en PDT-104.',
+      'cause.air.do': 'Ontlucht de mantel via de ontluchting op de mantel. Let bij het opstarten extra op: dan zit er de meeste lucht in.',
+      'cause.flooded.do': 'Controleer de condenspot en de condensaatafvoer.',
+      'cause.wear.do': 'Laat de pomp nakijken. Vergelijk de flow en de stroom of het vermogen van de motor met de pompkromme.',
       'cause.fouling.expect': 'Bij vervuiling stijgen PT-102 en PDT-104 geleidelijk en daalt FT-103.',
       'cause.air.key': 'Doorslaggevend: PT-102 springt omhoog, PDT-104 en FT-103 blijven gelijk, en het condensaat is een paar graden kouder dan bij PT-102 hoort.',
       'cause.air.why': 'Lucht en stoom delen de ruimte in de mantel (wet van Dalton). PT-102 meet ze samen. De stoom condenseert bij de temperatuur van zijn eigen, lagere druk, en de lucht vormt bij de wand een laagje dat de condensatie remt. De regelaar moet de druk verhogen. De proceskant merkt niets.',
@@ -1611,6 +1640,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'oef.diag.then': '30 dagen geleden',
       'oef.diag.now': 'Nu',
       'oef.diag.change': 'Richting',
+      'oef.diag.do': 'Wat doe je?',
       'oef.diag.next': 'Volgende situatie',
       'oef.diag.finish': 'Bekijk je score',
       'oef.diag.done': 'Klaar! Je had er {score} van de {total} goed.',
@@ -1618,34 +1648,40 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       'oef.diag.more': 'Meer uitleg',
 
       // Oefenen: beslissen
-      'oef.dec.title': 'Beslissen: doorgaan, stoomdruk verhogen of reinigen?',
-      'oef.dec.intro': 'E-101 vervuilt. Bekijk de situatie en kies wat je doet. Daarna zie je wat elke keuze de komende {h} dagen doet.',
+      'oef.dec.title': 'Beslissen: doorgaan, doorzet verlagen of reinigen?',
+      'oef.dec.intro': 'E-101 vervuilt. Bekijk de situatie en kies wat je doet. Daarna zie je wat elke keuze doet tot het geplande reinigen.',
       'oef.dec.situation': 'E-101 is {day} dagen geleden gereinigd.',
+      'oef.dec.planned': 'Het volgende reinigen is gepland over {plan} dagen.',
       'oef.dec.question': 'Wat doe je?',
       'oef.dec.other': 'Andere situatie',
       'oef.dec.continue': 'Doorgaan',
-      'oef.dec.raise': 'Stoomdruk verhogen naar {p}',
-      'oef.dec.clean': 'Reinigen ({d} dagen uit bedrijf)',
+      'oef.dec.reduce': 'Doorzet verlagen naar {f}',
+      'oef.dec.clean': 'Nu reinigen ({d} dagen uit bedrijf)',
       'oef.dec.best': 'Beste keuze',
       'oef.dec.ok': 'Kan',
       'oef.dec.bad': 'Niet verstandig',
       'oef.dec.yourChoice': 'Jouw keuze: {choice} — {verdict}.',
+      'oef.dec.caption': 'Gevolgen in de komende {h} dagen',
       'oef.dec.colChoice': 'Keuze',
       'oef.dec.col100': 'TV-101 op 100 %',
-      'oef.dec.colTT': 'Laagste TT-101',
-      'oef.dec.colQ': 'Warmte naar het proces ({h} dagen)',
-      'oef.dec.colVerdict': 'Oordeel',
-      'oef.dec.never': 'niet binnen {h} dagen',
-      'oef.dec.inDays': 'over {d} dagen',
+      'oef.dec.never': 'niet',
       'oef.dec.now': 'nu al',
+      'oef.dec.inDays': 'over {d} dagen',
+      'oef.dec.colBelow': 'TT-101 onder setpoint',
+      'oef.dec.colTT': 'Laagste TT-101',
+      'oef.dec.colLoss': 'Productieverlies',
+      'oef.dec.colVerdict': 'Oordeel',
+      'oef.dec.lossHint': 'Productieverlies in hele dagen productie: {f} doorzet kost elke dag een deel van een dag; reinigen kost {cd} dagen stilstand.',
       'oef.dec.plotX': 'dagen vanaf nu',
-      'oef.dec.plotY': 'Q [kW]',
-      'oef.dec.plotAria': 'Warmte naar het proces voor de drie keuzes',
-      'oef.dec.adviceEarly': 'Er is nog {margin} dagen regelreserve: TV-101 komt pas over {margin} dagen op 100 %. Doorgaan kan; plan het reinigen in. Nu al reinigen kan ook, maar dat kost een stop terwijl het setpoint nog gehaald wordt.',
-      'oef.dec.adviceLate': 'Over {margin} dagen staat TV-101 op 100 % en haalt TT-101 het setpoint niet meer. Reinigen kost voorbereiding, dus begin nu.',
-      'oef.dec.adviceSat': 'TV-101 staat al op 100 %: TT-101 haalt het setpoint niet. Reinigen is nodig.',
-      'oef.dec.raiseNote': 'Stoomdruk verhogen geeft {gain} dagen uitstel, maar de vervuiling gaat door. Het mag alleen als de stoomleiding en de mantel voor die druk zijn ontworpen. Een hetere wand kan de vervuiling ook versnellen (dat zit niet in dit model).',
-      'oef.dec.heatNote': 'Let ook op de warmte: door de lagere circulatie krijgt het proces nu al {qDrop} minder warmte dan met een schone E-101.',
+      'oef.dec.plotY': 'TT-101 [°C]',
+      'oef.dec.plotAria': 'TT-101 voor de drie keuzes tot het geplande reinigen',
+      'oef.dec.adviceSatPrefix': 'TV-101 staat al op 100 % en TT-101 haalt het setpoint niet.',
+      'oef.dec.advice.continue': 'Doorgaan is goed. TV-101 komt pas op 100 % na het geplande reinigen, of pas over {margin} dagen. Volg PT-102 en PDT-104 tot het reinigen.',
+      'oef.dec.advice.reduce': 'Verlaag de doorzet tot het geplande reinigen over {plan} dagen. Met {f} doorzet blijft TT-101 tot dan op setpoint. Dat kost samen ongeveer {loss} dagen productie. Een extra stop kost {cd} dagen.',
+      'oef.dec.advice.clean': 'Reinig zo snel mogelijk. Het geplande reinigen is pas over {plan} dagen. Zo lang minder doorzet kost ongeveer {loss} dagen productie, meer dan de {cd} dagen van een extra stop.',
+      'oef.dec.reduceNote': 'Wat doet doorzet verlagen? Er stroomt minder door E-101: FT-103 {ft} in plaats van {ft0}. Er is dus minder warmte nodig: Q {q} in plaats van {q0}. TV-101 komt verder van 100 %: {valve} in plaats van {valve0}. De vervuiling gaat wel door.',
+      'oef.dec.steamTitle': 'En de stoomdruk verhogen?',
+      'oef.dec.steamNote': 'Dat is niet de keuze van de operator. De druk in de mantel kan niet boven de leidingdruk komen. De mantel heeft een ontwerpdruk en een veiligheidsklep die daarop is afgesteld. Een hogere stoomdruk is een zaak van het ontwerp, niet van de bediening.',
 
       'lab.svg': 'Grafiek bij de oefening: {title}',
     },
@@ -1799,14 +1835,16 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       tt106: {
         tag: 'TT-106',
         name: 'TT-106 condensaattemperatuur',
-        what: 'Meet de temperatuur van het condensaat in de afvoerleiding. Vergelijk die met de verzadigingstemperatuur bij PT-102: het verschil heet de onderkoeling.',
+        what: 'Meet de temperatuur van het condensaat in de afvoerleiding na de condenspot. Normaal is het condensaat even warm als de stoom bij PT-102. Is het kouder, dan heet het verschil de onderkoeling. Zo zie je of het probleem aan de stoomkant zit.',
         laws: [
+          { kind: 'law', name: 'Verzadigingslijn: bij elke druk hoort één temperatuur [W5]', formula: 'onderkoeling = T_sat(PT-102) − TT-106' },
           { kind: 'law', name: 'Wet van Dalton: partiële druk [W13]', formula: 'p_stoom = (1 − y)·p_mantel   →   T_cond = T_sat(p_stoom) < T_sat(p_mantel)' },
           { kind: 'law', name: 'Energiebalans van staand condensaat [W14]', formula: 'ṁ_stoom·c_w·(T_s − T_cond) = Q_poel' },
         ],
         wrong: [
-          'Een paar graden onderkoeling wijst op lucht of andere niet-condenseerbare gassen in de mantel.',
-          'Veel onderkoeling wijst op condensaat dat in de mantel blijft staan: de condenspot voert niet goed af.',
+          'Een paar graden onderkoeling wijst op lucht of andere niet-condenseerbare gassen in de mantel. Ontlucht de mantel, vooral na het opstarten.',
+          'Veel onderkoeling wijst op condensaat dat in de mantel blijft staan. Controleer de condenspot en de condensaatafvoer.',
+          'Geen onderkoeling maar wel een hogere PT-102: kijk naar de proceskant (PDT-104 en FT-103).',
         ],
         now: ['tt106', 'ts', 'sub', 'pt102'],
       },
@@ -2647,16 +2685,33 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
         } },
         'PDT-104 is de sleutel. Alleen een vernauwing in de pijpen laat PDT-104 stijgen terwijl FT-103 daalt. Bij een versleten waaier dalen ze allebei.',
         'Lucht en staand condensaat lijken op elkaar: PT-102 gaat omhoog en de proceskant merkt niets. Het verschil zit in het condensaat. Met lucht is het een paar graden kouder dan bij PT-102 hoort. Staand condensaat koelt veel verder af.',
-        'De pijlen en getallen komen uit het rekenmodel; alle vier de oorzaken zitten erin. Oefen ze in het tabblad Oefenen, of zet ze aan in het storingsmenu van de simulator.',
+        'De pijlen en getallen komen uit het rekenmodel. Alle vier de oorzaken zitten erin. Oefen ze in het tabblad Oefenen, of zet ze aan in het storingsmenu van de simulator.',
       ],
       lawText: [
         'Alles samen volgt uit de **energiebalans** en de wetten uit de vorige hoofdstukken. Een handige samenvatting is de **warmtebalans**: uit de meetwaarden kun je U uitrekenen. Daalt U over de weken, dan wordt E-101 vuiler, ook als flow of setpoint veranderen.',
       ],
       rule: 'U = warmte ÷ (oppervlak × temperatuurverschil). Dalende U = vervuiling.',
       do: [
+        'Wat je doet hangt af van de oorzaak:',
+        { table: {
+          wrap: true,
+          head: ['Oorzaak', 'Wat doe je?'],
+          rows: [
+            ['Vervuiling in de pijpen', '{do_fouling}'],
+            ['Lucht in de mantel', '{do_air}'],
+            ['Condensaat blijft staan', '{do_flooded}'],
+            ['Versleten pompwaaier', '{do_wear}'],
+          ],
+        } },
+        'Bij vervuiling kies je wanneer je reinigt. Je hebt drie keuzes:',
         { ul: [
-          'Volg de vier signalen samen, als trend over weken. Leg ze naast het begin na de vorige reiniging.',
-          'Plan het reinigen ruim voordat TV-101 op 100 % komt. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Hier komt de klep op dag {day100} op 100 %.',
+          '**Doorgaan** als TV-101 pas over {decMargin} dagen of later op 100 % komt. Hier is dat op dag {day100}.',
+          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie.',
+          '**Reinigen** als het geplande reinigen te ver weg is. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Reken op {decCleanDays} dagen.',
+        ] },
+        'De stoomdruk verhogen is geen keuze voor de operator. De mantel kan niet boven de leidingdruk komen. Hij heeft een ontwerpdruk en een veiligheidsklep.',
+        { ul: [
+          'Volg de signalen samen, als trend over weken. Leg ze naast het begin na de vorige reiniging.',
           'Weeg ook de warmte mee. Q is op dag 150 al {qDrop} lager dan schoon, ook al staat TT-101 bijna op setpoint.',
           'Controleer na het reinigen of PT-102, PDT-104 en FT-103 terug zijn op hun schone waarden. Zo niet, zoek dan verder.',
         ] },
@@ -3356,6 +3411,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       const s = M.solveSteadyState(CFG, opts);
       const d = M.signalDirections(ref, s);
       for (const k of ['pt102', 'pdt104', 'ft103', 'q']) out[`sig_${cause}_${k}`] = ARROW[d[k]];
+      out[`do_${cause}`] = t(`cause.${cause}.do`);   // zelfde actie als in de diagnose-oefening
       out[`sub_${cause}`] = u('K', s.shellSaturationTemperature - s.condensateTemperature, 1);
     }
     return out;
@@ -3401,6 +3457,8 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       ...faultVars(),
       foulDays: num(fd.foulingDays, 0), airPct: u('pct', fd.inertFraction * 100, 0),
       floodPct: u('pct', fd.floodedFraction * 100, 0), wearPct: u('pct', fd.impellerWear * 100, 0),
+      decMargin: num(CFG.demo.decision.marginDays, 0), decReduced: u('pct', CFG.demo.decision.reducedThroughput * 100, 0),
+      decCleanDays: num(CFG.demo.cleaningDays, 0),
       tin: u('degC', C(fl.inletTemperature), 0), sp: u('degC', C(fl.setpoint), 0), cp: u('JkgK', fl.heatCapacity, 0),
       n: String(ex.tubeCount), area: u('m2', s0.area, 1), len: u('m', ex.length, 0), di: u('mm', di * 1000, 0), diM: u('m', di, 3),
       header: u('bar', header / 1e5, 0), headerNum: num(header / 1e5, 0),
@@ -3469,7 +3527,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       if (b.table) {
         const head = b.table.head.map((h) => `<th scope="col">${inline(h)}</th>`).join('');
         const rows = b.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('');
-        return `<div class="tabelscroll"><table class="lestabel"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        return `<div class="tabelscroll"><table class="lestabel${b.table.wrap ? ' lestabel--tekst' : ''}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       }
       return '';
     }).join('');
@@ -4164,6 +4222,8 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     fb.innerHTML = `
       <p class="oef-oordeel">${esc(ok ? t('oef.diag.right') : t('oef.diag.wrong', { cause: t('cause.' + sit.cause) }))}</p>
       <p><strong>${esc(t(`cause.${sit.cause}.key`))}</strong></p>
+      <h4 class="oef-doe">${esc(t('oef.diag.do'))}</h4>
+      <p class="oef-actie">${esc(t(`cause.${sit.cause}.do`))}</p>
       <p>${esc(t(`cause.${sit.cause}.why`))}</p>
       ${ok ? '' : `<p>${esc(t('oef.diag.yourPick', { cause: t('cause.' + choice), expect: t(`cause.${choice}.expect`) }))}</p>`}
       <div class="tabelscroll"><table class="lestabel"><caption>${esc(t('oef.diag.seen'))}</caption>
@@ -4182,116 +4242,143 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
   }
 
   // ---- Beslissen ----
-  const DEC_DAYS = [40, 70, 95, 115, 135];
-  const DEC_H = 45;             // dagen vooruit
-  const dec = { day: null, choice: null, i: 0 };
+  // Situaties (dag sinds reinigen, gepland reinigen over N dagen), doorzet en marge: src/config.js
+  const DEC = CFG.demo.decision;
+  const DEC_H = 45;             // dagen vooruit, of tot het geplande reinigen als dat eerder is
+  const DEC_KEYS = ['continue', 'reduce', 'clean'];
+  const dec = { i: 0, choice: null };
+  const decCase = () => DEC.cases[dec.i];
 
-  function decisionOutcomes(D) {
-    const cd = CFG.demo.cleaningDays;
-    const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
-    const run = (fn) => Array.from({ length: DEC_H + 1 }, (_, i) => fn(i));
-    const solve = (c, tsc) => toPoint(M.solveSteadyState(c, { time: tsc * DAY }), 0, tsc);
-    const series = {
-      continue: run((i) => solve(CFG, D + i)),
-      raise: run((i) => solve(high, D + i)),
-      clean: run((i) => (i < cd ? null : solve(CFG, i - cd))),
-    };
-    const out = {};
-    for (const [k, pts] of Object.entries(series)) {
-      const on = pts.filter(Boolean);
-      out[k] = {
-        pts,
-        sat: pts.findIndex((p) => p && isSaturated(p)),
-        minTt: Math.min(...on.map((p) => p.tt101)),
-        heat: pts.reduce((a, p) => a + (p ? p.q : 0), 0) * 24 / 1000,   // MWh
-      };
-    }
-    return out;
-  }
-
-  // Dag waarop TV-101 op 100 % komt zonder reinigen, bij de gewone en de verhoogde leidingdruk
+  // Dag waarop TV-101 op 100 % komt zonder reinigen, bij volle en verlaagde doorzet (Infinity = niet binnen MAX_DAY)
   let SAT_DAYS = null;
   function saturationDays() {
     if (!SAT_DAYS) {
-      const high = Object.assign({}, CFG, { steamSide: Object.assign({}, CFG.steamSide, { headerPressure: CFG.demo.raisedHeaderPressure }) });
-      let raised = -1;
-      for (let d = 0; d <= MAX_DAY && raised < 0; d++) if (M.solveSteadyState(high, { time: d * DAY }).control === 'VALVE_SATURATED') raised = d;
-      SAT_DAYS = { normal: base().findIndex((b) => isSaturated(b.p)), raised: raised < 0 ? MAX_DAY : raised };
+      let reduced = Infinity;
+      for (let d = 0; d <= MAX_DAY && reduced === Infinity; d++) {
+        if (M.solveSteadyState(CFG, { time: d * DAY, throughputFactor: DEC.reducedThroughput }).control === 'VALVE_SATURATED') reduced = d;
+      }
+      const normal = base().findIndex((b) => isSaturated(b.p));
+      SAT_DAYS = { normal: normal < 0 ? Infinity : normal, reduced };
     }
     return SAT_DAYS;
   }
 
-  function verdicts(margin) {
-    if (margin >= 30) return { continue: 'best', clean: 'ok', raise: 'bad' };
-    return { clean: 'best', raise: 'ok', continue: 'bad' };
+  /**
+   * Adviesregel:
+   * - doorgaan als TV-101 pas over ≥ marge dagen op 100 % komt (of pas na het geplande reinigen);
+   * - doorzet verlagen als overbrugging: TT-101 blijft dan op setpoint tot het geplande reinigen,
+   *   en het productieverlies (1 − f)·dagen is niet groter dan een extra stop;
+   * - anders reinigen.
+   */
+  function decisionAdvice(c) {
+    const sd = saturationDays();
+    const margin = sd.normal - c.day;
+    const loss = (1 - DEC.reducedThroughput) * c.plannedIn;
+    let best;
+    if (margin >= DEC.marginDays || margin >= c.plannedIn) best = 'continue';
+    else if (sd.reduced >= c.day + c.plannedIn && loss <= CFG.demo.cleaningDays) best = 'reduce';
+    else best = 'clean';
+    const verdict = best === 'continue' ? { continue: 'best', clean: 'ok', reduce: 'bad' }
+      : best === 'reduce' ? { reduce: 'best', clean: 'ok', continue: 'bad' }
+      : { clean: 'best', reduce: 'ok', continue: 'bad' };
+    return { best, verdict, margin, loss };
+  }
+
+  function decisionOutcomes(c) {
+    const H = Math.min(DEC_H, c.plannedIn);
+    const cd = CFG.demo.cleaningDays;
+    const f = DEC.reducedThroughput;
+    const run = (fn) => Array.from({ length: H + 1 }, (_, i) => fn(i));
+    const solve = (tsc, opts) => toPoint(M.solveSteadyState(CFG, Object.assign({ time: tsc * DAY }, opts)), 0, tsc);
+    const series = {
+      continue: run((i) => solve(c.day + i)),
+      reduce: run((i) => solve(c.day + i, { throughputFactor: f })),
+      clean: run((i) => (i < cd ? null : solve(i - cd))),
+    };
+    const loss = { continue: 0, reduce: (1 - f) * H, clean: Math.min(cd, H + 1) };
+    const out = { H };
+    for (const [k, pts] of Object.entries(series)) {
+      const on = pts.filter(Boolean);
+      out[k] = { pts, sat: pts.findIndex((p) => p && isSaturated(p)), below: on.filter(isBelowSp).length, minTt: Math.min(...on.map((p) => p.tt101)), loss: loss[k] };
+    }
+    return out;
+  }
+
+  function choiceLabel(k) {
+    if (k === 'reduce') return t('oef.dec.reduce', { f: u('pct', DEC.reducedThroughput * 100, 0) });
+    if (k === 'clean') return t('oef.dec.clean', { d: CFG.demo.cleaningDays });
+    return t('oef.dec.continue');
   }
 
   function renderDecision() {
-    const D = dec.day;
-    const p = base()[D].p;
-    const choiceLabel = {
-      continue: t('oef.dec.continue'),
-      raise: t('oef.dec.raise', { p: u('bar', CFG.demo.raisedHeaderPressure / 1e5, 0) }),
-      clean: t('oef.dec.clean', { d: CFG.demo.cleaningDays }),
-    };
+    const c = decCase();
+    const p = base()[c.day].p;
     const vals = ['pt102', 'valve', 'tt101', 'ft103', 'pdt104', 'q'].map((k) => `<div><dt>${esc(t('val.' + k))}</dt><dd>${esc(fmt(k, p))}</dd></div>`).join('');
     let result = '';
     if (dec.choice) {
-      const o = decisionOutcomes(D);
-      const day100 = saturationDays().normal;
-      const margin = day100 - D;
-      const v = verdicts(margin);
-      const when = (x) => (x.sat < 0 ? t('oef.dec.never', { h: DEC_H }) : x.sat === 0 ? t('oef.dec.now') : t('oef.dec.inDays', { d: x.sat }));
-      const rows = ['continue', 'raise', 'clean'].map((k) => `<tr class="${k === dec.choice ? 'is-gekozen' : ''}">
-        <th scope="row">${esc(choiceLabel[k])}</th><td>${esc(when(o[k]))}</td><td>${esc(u('degC', o[k].minTt, 1))}</td>
-        <td>${esc(u('MWh', o[k].heat, 0))}</td><td class="oordeel--${v[k]}">${esc(t('oef.dec.' + v[k]))}</td></tr>`).join('');
-      const advice = margin <= 0 ? t('oef.dec.adviceSat') : margin >= 30 ? t('oef.dec.adviceEarly', { margin }) : t('oef.dec.adviceLate', { margin });
-      const gain = Math.max(0, saturationDays().raised - day100);
-      const lines = [
-        { pts: o.continue.pts.map((q, i) => [i, q.q]) },
-        { pts: o.raise.pts.map((q, i) => [i, q.q]), cls: 'lijn--2' },
-        { pts: o.clean.pts.map((q, i) => [i, q ? q.q : 0]), cls: 'lijn--3' },
-      ];
-      const legend = ['continue', 'raise', 'clean'].map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel[k])}</li>`).join('');
+      const o = decisionOutcomes(c);
+      const a = decisionAdvice(c);
+      const v = a.verdict;
+      const days = (n) => u('days', n, n % 1 ? 1 : 0);
+      const when = (x) => (x.sat < 0 ? t('oef.dec.never') : x.sat === 0 ? t('oef.dec.now') : t('oef.dec.inDays', { d: x.sat }));
+      const rows = DEC_KEYS.map((k) => `<tr class="${k === dec.choice ? 'is-gekozen' : ''}">
+        <th scope="row">${esc(choiceLabel(k))}</th><td>${esc(when(o[k]))}</td><td>${esc(days(o[k].below))}</td><td>${esc(u('degC', o[k].minTt, 1))}</td>
+        <td>${esc(days(o[k].loss))}</td><td class="oordeel--${v[k]}">${esc(t('oef.dec.' + v[k]))}</td></tr>`).join('');
+      const vars = {
+        margin: a.margin, plan: c.plannedIn, loss: num(a.loss, 1), cd: CFG.demo.cleaningDays,
+        f: u('pct', DEC.reducedThroughput * 100, 0), marginRule: DEC.marginDays,
+      };
+      const sat = a.margin <= 0 ? t('oef.dec.adviceSatPrefix') + ' ' : '';
+      const advice = sat + t(`oef.dec.advice.${a.best}`, vars);
+      const red = toPoint(M.solveSteadyState(CFG, { time: c.day * DAY, throughputFactor: DEC.reducedThroughput }), 0, c.day);
+      const sp = p.sp;
+      const ttMin = Math.min(...DEC_KEYS.map((k) => o[k].minTt));
+      dec.plot = {
+        H: o.H, sp, lo: Math.floor((Math.min(ttMin, sp) - 0.3) * 2) / 2, hi: sp + 0.5,
+        lines: [
+          { pts: o.continue.pts.map((q, i) => [i, q.tt101]) },
+          { pts: o.reduce.pts.map((q, i) => [i, q.tt101]), cls: 'lijn--2' },
+          { pts: o.clean.pts.map((q, i) => (q ? [i, q.tt101] : null)).filter(Boolean), cls: 'lijn--3' },
+        ],
+      };
+      const legend = DEC_KEYS.map((k, i) => `<li><span class="legenda__lijn legenda__lijn--${i + 1}"></span>${esc(choiceLabel(k))}</li>`).join('');
       result = `
         <div class="oef-terug ${v[dec.choice] === 'best' ? 'is-goed' : v[dec.choice] === 'bad' ? 'is-fout' : ''}">
-          <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel[dec.choice], verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
+          <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
           <p>${esc(advice)}</p>
-          <p>${esc(t('oef.dec.raiseNote', { gain }))}</p>
-          <p>${esc(t('oef.dec.heatNote', { qDrop: u('pct', (1 - p.q / base()[0].p.q) * 100, 0) }))}</p>
+          <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p) }))}</p>
+          <p><strong>${esc(t('oef.dec.steamTitle'))}</strong> ${esc(t('oef.dec.steamNote'))}</p>
         </div>
-        <div class="tabelscroll"><table class="lestabel dec-tabel"><thead><tr>
-          <th scope="col">${esc(t('oef.dec.colChoice'))}</th><th scope="col">${esc(t('oef.dec.col100'))}</th>
-          <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colQ', { h: DEC_H }))}</th>
+        <div class="tabelscroll"><table class="lestabel dec-tabel"><caption>${esc(t('oef.dec.caption', { h: o.H }))}</caption><thead><tr>
+          <th scope="col">${esc(t('oef.dec.colChoice'))}</th><th scope="col">${esc(t('oef.dec.col100'))}</th><th scope="col">${esc(t('oef.dec.colBelow'))}</th>
+          <th scope="col">${esc(t('oef.dec.colTT'))}</th><th scope="col">${esc(t('oef.dec.colLoss'))}</th>
           <th scope="col">${esc(t('oef.dec.colVerdict'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="hint">${esc(t('oef.dec.lossHint', { f: vars.f, cd: vars.cd }))}</p>
         <div class="dec-plot"></div>
         <ul class="legenda">${legend}</ul>
         <p class="oef-links">${esc(t('oef.diag.more'))}: ${lessonLink(8)} · ${lessonLink(9)}</p>`;
-      dec.lines = lines;
     }
     $('#besluit-inhoud').innerHTML = `
-      <p>${esc(t('oef.dec.intro', { h: DEC_H }))}</p>
-      <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: D }))}</strong></p>
+      <p>${esc(t('oef.dec.intro'))}</p>
+      <p class="oef-situatie"><strong>${esc(t('oef.dec.situation', { day: c.day }))}</strong> ${esc(t('oef.dec.planned', { plan: c.plannedIn }))}</p>
       <dl class="nu lab__waarden">${vals}</dl>
       <fieldset class="oef-keuze"><legend>${esc(t('oef.dec.question'))}</legend>
-        ${['continue', 'raise', 'clean'].map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel[k])}</button>`).join('')}
+        ${DEC_KEYS.map((k) => `<button type="button" class="knop oef-optie" data-keuze="${k}" aria-pressed="${dec.choice === k}">${esc(choiceLabel(k))}</button>`).join('')}
       </fieldset>
       ${result}
       <button type="button" class="knop" id="besluit-ander">${esc(t('oef.dec.other'))}</button>`;
     const plotHost = document.querySelector('#besluit-inhoud .dec-plot');
     if (plotHost) {
-      const qMax = Math.max(...dec.lines.flatMap((l) => l.pts.map((q) => q[1])));
+      const P = dec.plot;
       plotGrid(plotHost, [(w, h) => miniPlot({
-        w, h: Math.max(h, 230), x: [0, DEC_H], y: [0, qMax * 1.15], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
-        aria: t('oef.dec.plotAria'), lines: dec.lines,
+        w, h: Math.max(h, 230), x: [0, P.H], y: [P.lo, P.hi], xLabel: t('oef.dec.plotX'), yLabel: t('oef.dec.plotY'),
+        aria: t('oef.dec.plotAria'), lines: P.lines, hlines: [{ y: P.sp, label: t('trend.setpoint'), left: true }],
       })], 300);
     }
   }
 
-  function newDecision(day) {
-    dec.i = day !== undefined ? DEC_DAYS.indexOf(day) : (dec.i + 1) % DEC_DAYS.length;
-    if (dec.i < 0) dec.i = 0;
-    dec.day = day !== undefined ? day : DEC_DAYS[dec.i];
+  function newDecision(index) {
+    dec.i = index !== undefined ? index : (dec.i + 1) % DEC.cases.length;
     dec.choice = null;
     renderDecision();
   }
@@ -4312,7 +4399,7 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
       if (ev.target.closest('#besluit-ander')) newDecision();
     });
     newRound();
-    newDecision(DEC_DAYS[0]);
+    newDecision(0);
   }
 
   // Voor tests en screenshots
@@ -4323,7 +4410,12 @@ main { max-width: 1280px; margin: 0 auto; padding: var(--ruimte); }
     current: () => (diag.current ? diag.current.cause : null),
     state: () => ({ index: diag.index, score: diag.score, deck: diag.deck.slice(), answered: diag.answered }),
   };
-  const DEC_API = { open: (day) => { setTab('oefenen'); newDecision(day); }, choose: (k) => { dec.choice = k; renderDecision(); } };
+  const DEC_API = {
+    open: (index) => { setTab('oefenen'); newDecision(index); },
+    choose: (k) => { dec.choice = k; renderDecision(); },
+    best: (index) => decisionAdvice(DEC.cases[index]).best,
+    count: () => DEC.cases.length,
+  };
 
   // ------------------------------------------------------------------
   // Opstarten
