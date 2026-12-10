@@ -71,7 +71,7 @@ geldigheidsgebied en bron in **[docs/wetten.md](docs/wetten.md)** ([W1]..[W16]):
 |---|---|
 | W1 | Energiebalans en logaritmisch gemiddeld temperatuurverschil |
 | W2 | Warmtedoorgangscoëfficiënt: weerstanden in serie, cilinderwand |
-| W3 | Vervuilingsgroei (Kern-Seaton) en de vuillaag |
+| W3 | Vervuilingsgroei: Kern-Seaton (deel spoelt weg) plus lineaire groei (deel groeit door) |
 | W4 | Stoomzijde: energiebalans en manteldruk |
 | W5 | Verzadigingslijn water/stoom (IAPWS-IF97) |
 | W6 | Verdampingswarmte (IAPWS-IF97) |

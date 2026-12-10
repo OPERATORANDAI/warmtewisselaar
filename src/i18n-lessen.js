@@ -280,29 +280,31 @@
     },
 
     // -----------------------------------------------------------------
-    // 3. Vervuiling (Kern-Seaton)
+    // 3. Vervuiling (Kern-Seaton plus lineaire groei)
     // -----------------------------------------------------------------
     {
-      title: 'Vervuiling: hoe de laag groeit en waarom die groei afvlakt',
-      law: { name: 'Vervuilingsmodel van Kern en Seaton', ref: 'W3' },
+      title: 'Vervuiling: een deel spoelt weg, een deel groeit door',
+      law: { name: 'Vervuilingsmodel van Kern en Seaton, met lineaire groei', ref: 'W3' },
       see: [
-        'PT-102 stijgt in de eerste weken na het reinigen snel: van {pt0} op dag 0 naar {pt30} op dag 30. Daarna gaat het steeds langzamer: {pt60} op dag 60 en {pt90} op dag 90.',
-        'In de doorsnede van de pijp in de simulator zie je hetzelfde: de laag wordt eerst snel en daarna langzaam dikker.',
+        'PT-102 stijgt in de eerste weken na het reinigen snel: van {pt0} op dag 0 naar {pt30} op dag 30. Daarna gaat het wat langzamer, maar het stopt niet: {pt60} op dag 60 en {pt90} op dag 90.',
+        'In de doorsnede van de pijp in de simulator zie je hetzelfde. De laag wordt eerst snel dikker. Daarna groeit hij rustig en gestaag door.',
       ],
       happens: [
         '**Vervuiling** (in het Engels: fouling) is vaste stof die zich op de wand afzet. Denk aan kalk, cokes, polymeer of roest uit het proces.',
-        'Er gebeuren twee dingen tegelijk. Er slaat steeds nieuw vuil neer. En de stroming spoelt een deel weer weg.',
-        'Een dunne laag houdt bijna alles vast. Hoe dikker de laag, hoe meer de stroming eraf haalt. Na een tijd zijn aangroei en afspoelen in evenwicht: de laag groeit dan bijna niet meer.',
-        { note: 'Denk aan sneeuw op een plat dak als het waait. Het blijft sneeuwen, maar hoe dikker de laag, hoe meer de wind eraf blaast. Op een gegeven moment blijft de laag even dik.' },
+        'Het vuil bestaat uit twee soorten. Een deel is zacht. Daar slaat steeds nieuw vuil van neer, en de stroming spoelt een deel weer weg.',
+        'Bij dat zachte deel houdt een dunne laag bijna alles vast. Hoe dikker de laag, hoe meer de stroming eraf haalt. Na een tijd zijn aangroei en afspoelen in evenwicht.',
+        'Het andere deel is hard, zoals kristallen of ketelsteen. Dat zit vast aan de wand en spoelt niet weg. Het groeit elke dag een beetje, zolang je niet reinigt.',
+        { note: 'Denk aan een plat dak in de winter. Verse sneeuw waait er voor een deel weer af: die laag wordt niet eindeloos dik. Maar het ijs dat eronder aanvriest blijft liggen en wordt elke nacht dikker.' },
       ],
       lawText: [
-        'Dit is het **model van Kern en Seaton**: de groei is aangroei min afspoelen. De afspoeling groeit mee met de laag. Daardoor vlakt de groei af naar een eindwaarde.',
-        'Na één **tijdconstante** (hier {tau}) is de laag op 63 % van zijn eindwaarde. Na drie tijdconstanten is dat 95 %.',
+        'Dit is het **model van Kern en Seaton**, met een rechte lijn erbij. Het zachte deel groeit naar een eindwaarde. Na één **tijdconstante** (hier {tau}) zit het op 63 % daarvan.',
+        'Het harde deel groeit met een vaste snelheid door: elke dag evenveel. Daarom blijft de totale laag groeien. Alleen reinigen haalt hem weg.',
       ],
-      rule: 'Groei van de laag = aangroei − afspoelen',
+      rule: 'Vuillaag = zacht deel (spoelt deels weg) + hard deel (groeit door)',
       do: [
         { ul: [
-          'Verwacht geen rechte lijn. De grootste verandering zit in de eerste weken na het reinigen.',
+          'Verwacht in de eerste weken na het reinigen de grootste verandering. Daarna gaat het langzamer, maar het gaat door.',
+          'Reken er niet op dat de vervuiling vanzelf stopt. Het harde deel groeit door tot je reinigt. Ook met minder doorzet komt het reinigen er dus toch.',
           'Vergelijk na een reiniging het nieuwe begin met het vorige. Komt PT-102 niet terug op het oude niveau, dan is er niet goed gereinigd of is er iets anders aan de hand.',
           'Verandert het proces (andere voeding, andere temperatuur, minder flow), dan kan de vervuiling sneller gaan. Meld zo’n verandering.',
         ] },
@@ -310,51 +312,53 @@
       lab: {
         kind: 'vervuiling',
         title: 'De groei van de vuillaag',
-        intro: 'Schuif door de dagen. De doorgetrokken lijn is het model. De stippellijn laat zien hoe het zou gaan als er nooit vuil afspoelde.',
+        intro: 'Schuif door de dagen. De doorgetrokken lijn is het model: zacht en hard deel samen. De stippellijn is alleen het zachte deel, dat naar een eindwaarde gaat.',
         x: 'dagen sinds reinigen',
         y: 'R_f [10⁻³ m²K/W]',
-        end: 'eindwaarde R_f∞',
-        linear: 'zonder afspoelen',
-        pctEnd: 'Deel van de eindwaarde',
+        end: 'eindwaarde zacht deel R_f∞',
+        linear: 'alleen zacht deel',
+        pctEnd: 'Deel dat hard is',
         rateNow: 'Groeisnelheid nu (start = 100 %)',
       },
       quiz: [
         {
-          q: 'Waarom groeit de vuillaag na een tijd bijna niet meer?',
-          options: ['Omdat er geen vuil meer in het proces zit.', 'Omdat de stroming dan net zoveel wegspoelt als er aangroeit.', 'Omdat de pijp helemaal dicht zit.'],
+          q: 'Waarom blijft de vuillaag groeien, ook na maanden?',
+          options: ['Omdat de stroming steeds minder wegspoelt.', 'Omdat een deel van het vuil hard is: dat spoelt niet weg en groeit door.', 'Omdat de pijp al helemaal dicht zit.'],
           answer: 1,
-          why: 'Hoe dikker de laag, hoe meer de stroming eraf haalt. Als afspoelen en aangroei even groot zijn, blijft de laag gelijk.',
+          why: 'Het zachte deel komt in evenwicht tussen aangroei en afspoelen. Het harde deel, zoals kristallen, zit vast en groeit elke dag een beetje.',
         },
         {
           q: 'Wanneer stijgt PT-102 het snelst?',
           options: ['In de eerste weken na het reinigen.', 'Vlak voordat TV-101 op 100 % komt.', 'Elke week evenveel.'],
           answer: 0,
-          why: 'Een schone wand vangt het vuil het snelst. Daarna vlakt de groei af.',
+          why: 'Een schone wand vangt het vuil het snelst. Daarna komt het zachte deel in evenwicht en groeit alleen het harde deel nog door.',
         },
       ],
       deep: [
-        'Kern en Seaton schrijven de groei als verschil van twee stromen [W3]. De afspoeling is evenredig met de laag zelf:',
-        { f: 'dR_f/dt = φ_aangroei − R_f/τ' },
-        'Met een constante aangroei φ_aangroei = R_f∞/τ is de oplossing:',
-        { f: 'R_f(t) = R_f∞ · (1 − e^(−t/τ))' },
+        'De groei is de som van twee termen [W3]. Voor het zachte deel schrijven Kern en Seaton de groei als verschil van aangroei en afspoelen. De afspoeling is evenredig met de laag zelf:',
+        { f: 'dR_zacht/dt = φ_aangroei − R_zacht/τ' },
+        'Het harde deel spoelt niet weg en groeit met een vaste snelheid k. Samen geeft dat:',
+        { f: 'R_f(t) = R_f∞ · (1 − e^(−t/τ)) + k · t' },
         { ul: [
-          'R_f∞: eindwaarde, hier {rfInf}.',
+          'R_f∞: eindwaarde van het zachte deel, hier {rfInf}.',
           'τ: tijdconstante, hier {tau}.',
-          'Beginsnelheid R_f∞/τ: {rate0} per dag. Op tijd t is de snelheid e^(−t/τ) keer de beginsnelheid.',
+          'k: groeisnelheid van het harde deel, hier {kLin}.',
+          'Groeisnelheid: R_f∞/τ · e^(−t/τ) + k. Aan het begin is dat {rate0}, na lange tijd alleen nog k.',
         ] },
         'Rekenvoorbeeld na één tijdconstante (t = τ = {tau}):',
         { calc: [
-          'R_f = {rfInf} × (1 − e^(−1)) = {rfTau}',
+          'R_f = {rfInf} × (1 − e^(−1)) + {kLin} × {tau} = {rfTau}',
           'd_eff = d_i · e^(−2·R_f·λ_vuil/d_i) = {diM} × e^(−2 × {rfTau} × {lambdaDep} / {diM}) = {deffTau}',
           'δ = (d_i − d_eff)/2 = {deltaTau}',
         ] },
+        'Zonder de rechte lijn zou de laag naar R_f∞ gaan en daar blijven. Dan zou minder doorzet het reinigen voorgoed overbodig maken. Dat klopt niet met de praktijk: harde afzetting groeit door.',
         'In dit model hangt R_f alleen af van de tijd sinds het reinigen. In werkelijkheid hangen aangroei en afspoelen ook af van de wandtemperatuur, de snelheid en de samenstelling van het proces.',
       ],
       deepQuiz: {
-        q: 'Op welk deel van de eindwaarde zit R_f na twee tijdconstanten (dag 120)?',
-        options: ['63 %', '86 %', '100 %'],
+        q: 'Het zachte deel zit na twee tijdconstanten (dag 120) op 86 % van R_f∞. Hoe groeit R_f daarna nog?',
+        options: ['Niet meer: R_f is bijna op zijn eindwaarde.', 'Vooral met k, het harde deel: elke dag evenveel.', 'Steeds sneller.'],
         answer: 1,
-        why: '1 − e^(−2) = 0,865, dus ongeveer 86 %.',
+        why: 'De term R_f∞·(1 − e^(−t/τ)) groeit dan nog maar weinig. De term k·t groeit elke dag met k: die bepaalt nu de groei.',
       },
     },
 
@@ -447,7 +451,7 @@
       title: 'De stoomklep: eerst bijna stil, daarna snel naar 100 %',
       law: { name: 'Kritische (gesmoorde) stroming door een klep', ref: 'W10' },
       see: [
-        'In de eerste maand na het reinigen beweegt TV-101 bijna niet. Hij staat rond {valve0} en zakt zelfs iets, naar {valveMin}. Toch stijgt PT-102 in die tijd van {pt0} naar {ptCrit}.',
+        'In de eerste weken na het reinigen beweegt TV-101 bijna niet. Hij staat rond {valve0} en zakt zelfs iets, naar {valveMin}. Toch stijgt PT-102 in die tijd van {pt0} naar {ptCrit}.',
         'Daarna verandert het beeld. TV-101 loopt op: {valve90} op dag 90, {valve120} op dag 120. Op dag {day100} staat hij op 100 %.',
       ],
       happens: [
@@ -821,13 +825,13 @@
         'Bij vervuiling kies je wanneer je reinigt. Je hebt drie keuzes:',
         { ul: [
           '**Doorgaan** als TV-101 pas over {decMargin} dagen of later op 100 % komt. Hier is dat op dag {day100}.',
-          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie.',
+          '**Doorzet verlagen** naar {decReduced} als overbrugging naar een gepland reinigen. Er stroomt minder door E-101, dus er is minder warmte nodig. Dat kost wel productie. En de vervuiling groeit door: met {decReduced} komt TV-101 op dag {day100Reduced} alsnog op 100 %. Dat is {bridgeDays} dagen later, niet nooit.',
           '**Reinigen** als het geplande reinigen te ver weg is. Reinigen kost tijd: uit bedrijf nemen, aftappen, spoelen, opstarten. Reken op {decCleanDays} dagen.',
         ] },
         'De stoomdruk verhogen is geen keuze voor de operator. De mantel kan niet boven de leidingdruk komen. Hij heeft een ontwerpdruk en een veiligheidsklep.',
         { ul: [
           'Volg de signalen samen, als trend over weken. Leg ze naast het begin na de vorige reiniging.',
-          'Weeg ook de warmte mee. Q is op dag 150 al {qDrop} lager dan schoon, ook al staat TT-101 bijna op setpoint.',
+          'Weeg ook de warmte mee. Q is op dag 150 al {qDrop} lager dan schoon, ook al zakt TT-101 maar een beetje onder setpoint ({tt150}).',
           'Controleer na het reinigen of PT-102, PDT-104 en FT-103 terug zijn op hun schone waarden. Zo niet, zoek dan verder.',
         ] },
       ],

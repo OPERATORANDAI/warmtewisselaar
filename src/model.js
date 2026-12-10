@@ -151,12 +151,17 @@
   }
 
   // ---------------------------------------------------------------------
-  // [W3] Vervuiling — Kern-Seaton
+  // [W3] Vervuiling — Kern-Seaton plus lineaire groei
   // ---------------------------------------------------------------------
-  /** R_f(t) [m²·K/W]; t = tijd sinds laatste reiniging [s]. */
-  function foulingResistance(t, rInf, tau) {
+  /**
+   * R_f(t) [m²·K/W]; t = tijd sinds laatste reiniging [s].
+   *   R_f = R_f∞·(1 − e^(−t/τ))  +  k·t
+   * Eerste term: evenwicht tussen afzetting en wegspoelen (Kern-Seaton).
+   * Tweede term: afzetting die niet wegspoelt (kristallisatie), groeit lineair; k in m²·K/(W·s).
+   */
+  function foulingResistance(t, rInf, tau, linearRate) {
     if (t <= 0) return 0;
-    return rInf * (1 - Math.exp(-t / tau));
+    return rInf * (1 - Math.exp(-t / tau)) + (linearRate || 0) * t;
   }
 
   /**
@@ -467,7 +472,7 @@
 
     // Vervuiling → laagdikte → effectieve diameter
     const dIn = innerDiameter(ex);
-    const rf = foulingResistance(time, cfg.fouling.asymptoticResistance, cfg.fouling.timeConstant);
+    const rf = foulingResistance(time, cfg.fouling.asymptoticResistance, cfg.fouling.timeConstant, cfg.fouling.linearRate);
     const dEff = effectiveDiameter(rf, cfg.fouling.depositConductivity, dIn);
     const delta = (dIn - dEff) / 2;
 

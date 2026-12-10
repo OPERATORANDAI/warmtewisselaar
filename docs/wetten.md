@@ -108,14 +108,21 @@ over eendimensionale geleiding (cilinderwand) en warmtewisselaars.
 
 ---
 
-## [W3] Vervuilingsgroei — Kern-Seaton, en de vervuilingslaag
+## [W3] Vervuilingsgroei — Kern-Seaton plus lineaire groei, en de vervuilingslaag
 
-**Wet:** massabalans van de afzetting: neerslag met een constante snelheid,
-afslijting evenredig met de laagdikte. Dat geeft een asymptotische groei.
+**Wet:** massabalans van de afzetting, in twee delen.
+1. **Zacht deel (Kern-Seaton):** neerslag met een constante snelheid, afspoelen
+   evenredig met de laagdikte. Dat deel komt in evenwicht en groeit asymptotisch
+   naar R_f∞.
+2. **Hard deel (lineair):** afzetting die vastzit en niet wegspoelt, zoals
+   kristallisatie of ketelsteen. Die groeit met een vaste snelheid k door.
 
 ```
-R_f(t) = R_f∞ · (1 − e^(−t/τ))         t = tijd sinds laatste reiniging
-reinigen:  t := 0  →  R_f = 0
+dR_zacht/dt = φ_aangroei − R_zacht/τ      met φ_aangroei = R_f∞/τ
+dR_hard/dt  = k
+
+R_f(t) = R_f∞ · (1 − e^(−t/τ))  +  k · t        t = tijd sinds laatste reiniging
+reinigen:  t := 0  →  R_f = 0                    (reinigen verwijdert beide delen)
 
 cilindrische laag, consistent met [W2] (weerstand betrokken op het schone binnenoppervlak):
 R_f    = d_i · ln(d_i/d_eff) / (2·λ_vuil)
@@ -125,28 +132,48 @@ d_eff  = d_i · exp(−2·R_f·λ_vuil / d_i)      (effectieve binnendiameter)
 
 | Symbool | Betekenis | Eenheid |
 |---|---|---|
-| R_f∞ | asymptotische vervuilingsweerstand | m²·K/W |
-| τ | tijdconstante van de vervuiling | s (config: 60 dagen) |
+| R_f∞ | eindwaarde van het zachte deel (Kern-Seaton) | m²·K/W |
+| τ | tijdconstante van het zachte deel | s (config: 60 dagen) |
+| k | groeisnelheid van het harde deel | m²·K/(W·s) (config: 1,7·10⁻⁵ m²·K/W per dag) |
 | λ_vuil | warmtegeleidingscoëfficiënt van de afzetting | W/(m·K) |
 | δ | laagdikte | m |
 | d_eff | effectieve doorstroomdiameter | m |
 
-**Eigenschappen:** na één τ is 63 % van R_f∞ bereikt, na 3τ 95 %.
+**Eigenschappen:** het zachte deel zit na één τ op 63 % van R_f∞, na 3τ op 95 %.
+De groeisnelheid is dR_f/dt = (R_f∞/τ)·e^(−t/τ) + k: aan het begin
+2,7·10⁻⁵ m²·K/W per dag, op lange termijn alleen k. R_f heeft dus **geen
+eindwaarde**. In de demo is het harde deel op dag 120 al 80 % van R_f
+(2,04 van 2,56·10⁻³ m²·K/W).
+
+**Waarom de lineaire term (v1.0.1):** met alleen Kern-Seaton vlakt R_f af. E-101
+zou dan met 90 % doorzet blijvend op setpoint blijven ([W16]), en de module zou
+leren dat reinigen dan niet meer nodig is. Dat klopt niet met de praktijk: harde,
+kristallijne afzetting groeit door. Met de lineaire term stelt lagere doorzet het
+reinigen uit, maar voorkomt het niet.
 
 **Geldigheid en aannames:**
 - Een uniforme laag in alle pijpen. De ruwheid van de wand blijft gelijk.
+- Beide delen hebben dezelfde λ_vuil. R_f hangt alleen af van de tijd sinds het
+  reinigen, niet van flow, snelheid of wandtemperatuur.
 - De laag wordt exact als cilinder gerekend, net als de pijpwand in [W2]. De vlakke
-  benadering δ = R_f·λ_vuil zou in de demo 5 % (dag 30) tot 13 % (dag 150) te dik uitkomen.
+  benadering δ = R_f·λ_vuil zou in de demo 4 % (dag 30) tot 16 % (dag 150) te dik uitkomen.
 - λ_vuil = 1,0 W/(m·K) (ordegrootte mineraal ketelsteen of cokes; organische
   afzettingen liggen lager, 0,1–0,5). λ_vuil bepaalt hoe dik de laag is per
   eenheid R_f, en dus hoe sterk de hydrauliek [W8, W9] reageert op dezelfde
   thermische vervuiling.
-- Demowaarde R_f∞ = 2,9·10⁻³ m²·K/W. Dat ligt bewust boven de gebruikelijke
-  ontwerpwaarden (ordegrootte 10⁻⁴–10⁻³ m²·K/W), zodat het einde van de
-  cyclus binnen de demo zichtbaar wordt. Dag 150: δ ≈ 2,35 mm, d_eff 21 → 16,3 mm.
+- Demowaarden R_f∞ = 0,6·10⁻³ m²·K/W en k = 1,7·10⁻⁵ m²·K/W per dag. Op dag 150 is
+  R_f = 3,1·10⁻³ m²·K/W. Dat ligt bewust boven de gebruikelijke ontwerpwaarden
+  (ordegrootte 10⁻⁴–10⁻³ m²·K/W), zodat het einde van de cyclus binnen de demo
+  zichtbaar wordt. Dag 150: δ ≈ 2,68 mm, d_eff 21 → 15,6 mm.
+- Afstemming: TV-101 komt bij 100 % doorzet op dag 120 op 100 %, bij 90 % doorzet
+  op dag 179. Het uitstel (59 dagen) wordt vooral bepaald door de warmtebalans: bij
+  90 % doorzet mag R_f ongeveer 40 % hoger worden voordat de klep op 100 % staat.
 
 **Bron:** Kern, D.Q. & Seaton, R.E. (1959), "A theoretical analysis of thermal
-surface fouling", *British Chemical Engineering* 4(5), 258–262. Typische
+surface fouling", *British Chemical Engineering* 4(5), 258–262. Typische vormen
+van vervuilingscurven (lineair, afnemend, asymptotisch): Epstein, N. (1983), "Thinking
+about heat transfer fouling: a 5×5 matrix", *Heat Transfer Engineering* 4(1), 43–56.
+De lineaire term is het Kern-Seaton-model zonder afspoelen. Typische
 vervuilingsweerstanden: TEMA Standards (Tubular Exchanger Manufacturers Association).
 
 ---
@@ -287,9 +314,9 @@ Re ≥ 10 000          : Nu = 0,023 · Re^0,8 · Pr^0,4   (Dittus-Boelter, verwa
 
 **Gevolg in dit model:** h_binnen wordt berekend met d_eff. Per pijp geldt
 h ∝ V̇^0,8 · d_eff^−1,8: minder flow verlaagt h, een nauwere pijp verhoogt h. In de
-demo wint de vernauwing. De flow zakt 28 % (98 → 71 m³/h), maar d_eff gaat van
-21 naar 16,3 mm. Daardoor stijgt de snelheid van 2,6 naar 3,1 m/s en neemt
-h_binnen **toe** (2 630 → 3 190 W/(m²·K)). Het verlies aan U komt volledig van R_f.
+demo wint de vernauwing. De flow zakt 33 % (98 → 66 m³/h), maar d_eff gaat van
+21 naar 15,6 mm. Daardoor stijgt de snelheid van 2,6 naar 3,2 m/s en neemt
+h_binnen **toe** (2 630 → 3 240 W/(m²·K)). Het verlies aan U komt volledig van R_f.
 h_binnen zou pas dalen als V̇ sterker zakt dan met (d_eff/d_i)^2,25.
 
 **Bewuste afwijking van de TEMA-ontwerpconventie.** In het ontwerp van
@@ -369,7 +396,7 @@ De drukval over E-101 (PDT-104) stijgt.
 aandeel van E-101 in de totale wrijving. Een vergelijkbare stijging van ΔP_E-101
 heeft weinig effect als de leidingen de meeste weerstand leveren. In de demo levert
 E-101 schoon 65 % (0,77 van 1,19 bar bij 98 m³/h). Op dag 150 is dat
-1,41 van 1,62 bar, en de circulatie is dan 28 % lager (98 → 71 m³/h).
+1,50 van 1,69 bar, en de circulatie is dan 33 % lager (98 → 66 m³/h).
 
 **Geldigheid:** de pompkromme is een kwadratische benadering van een
 centrifugaalpomp bij vast toerental. De systeemkromme gaat door de oorsprong
@@ -414,13 +441,13 @@ dan niet verder te openen om bij een hogere manteldruk evenveel stoom door te
 laten. De klepstand volgt alleen het stoomverbruik (ṁ ∝ stand), en dat volgt de
 warmtevraag Q = ṁ_proces·c_p·(SP − T_in). Omdat de circulatie zakt, daalt die
 warmtevraag. In de demo gaat de klep daardoor zelfs iets **dicht**
-(50,6 % → 46,8 % tussen dag 0 en dag 30), terwijl PT-102 ruim verdubbelt
-(2,4 → 5,4 bar(a)). Wie alleen op de klepstand let, ziet de vervuiling in deze fase
+(50,6 % → 46,6 % tussen dag 0 en dag 50), terwijl PT-102 ruim verdubbelt
+(2,4 → 5,5 bar(a)). Wie alleen op de klepstand let, ziet de vervuiling in deze fase
 dus niet. **De stijgende manteldruk is het vroege signaal.**
 
 Pas als p_mantel boven 0,55·p_leiding komt (subkritisch), gaat de tegendruk tellen
-en loopt de klep op: rond 46 % op dag 40, 60 % op dag 90, 86 % op dag 120 en
-100 % op dag 129. Op 100 % blijft de manteldruk onder de 10 bar(a) leidingdruk
+en loopt de klep op. Eerst nauwelijks (laagste punt 46,2 % op dag 61), daarna
+steeds sneller: 51 % op dag 90, 68 % op dag 110, 94 % op dag 119 en 100 % op dag 120. Op 100 % blijft de manteldruk onder de 10 bar(a) leidingdruk
 (demo ≈ 9,7 bar(a)), omdat de klep zelf een drukval nodig heeft om stoom door te
 laten (klepverlies).
 
@@ -621,21 +648,26 @@ maar de vuillaag is de grootste weerstand).
 
 | Dag | Doorzet | PT-102 | TV-101 | FT-103 | PDT-104 | Q | TT-101 |
 |---|---|---|---|---|---|---|---|
-| 115 | 100 % | 9,44 bar(a) | 79,8 % | 72,7 m³/h | 1,37 bar | 756 kW | 115,0 °C |
-| 115 | 90 % | 8,09 bar(a) | 42,9 % | 65,5 m³/h | 1,11 bar | 680 kW | 115,0 °C |
-| 150 | 100 % | 9,68 bar(a) | 100 % | 70,6 m³/h | 1,41 bar | 724 kW | 114,7 °C |
-| 150 | 90 % | 8,47 bar(a) | 45,1 % | 63,5 m³/h | 1,15 bar | 660 kW | 115,0 °C |
+| 115 | 100 % | 9,42 bar(a) | 78,8 % | 72,8 m³/h | 1,36 bar | 756 kW | 115,0 °C |
+| 115 | 90 % | 8,07 bar(a) | 42,8 % | 65,5 m³/h | 1,11 bar | 681 kW | 115,0 °C |
+| 150 | 100 % | 9,75 bar(a) | 100 % | 65,6 m³/h | 1,50 bar | 644 kW | 113,9 °C |
+| 150 | 90 % | 9,22 bar(a) | 55,5 % | 59,0 m³/h | 1,22 bar | 613 kW | 115,0 °C |
+| 180 | 90 % | 9,82 bar(a) | 100 % | 53,7 m³/h | 1,31 bar | 557 kW | 115,0 °C (TV-101 op 100 % vanaf dag 179) |
 
-**Gedrag:** 10 % minder doorzet zet TV-101 van 79,8 naar 42,9 %. Dat is veel, omdat de
+**Gedrag:** 10 % minder doorzet zet TV-101 van 78,8 naar 42,8 %. Dat is veel, omdat de
 klep vlak onder 100 % in het subkritische gebied werkt: daar levert een kleine
 verandering in stoombehoefte een grote verandering in klepstand op ([W10], H5).
-Omdat de vervuiling naar R_f∞ gaat ([W3]), haalt E-101 met 90 % doorzet in het
-model het setpoint zelfs blijvend. De prijs is productie: elke dag 10 % minder.
+Maar de vervuiling groeit door ([W3], lineaire term). Met 90 % doorzet komt TV-101
+op dag 179 alsnog op 100 %, 59 dagen later dan bij volle doorzet (dag 120).
+Lagere doorzet is dus een **eindige overbrugging**: het reinigen schuift op, maar
+blijft nodig. De prijs is productie: elke dag 10 % minder.
 
 **Oefening Beslissen:** doorgaan als TV-101 pas over ≥ 30 dagen (of pas na het
-geplande reinigen) op 100 % komt; doorzet verlagen als TT-101 daarmee tot het
-geplande reinigen op setpoint blijft en het productieverlies (1 − f)·dagen niet
-groter is dan een extra stop (3 dagen); anders reinigen.
+geplande reinigen) op 100 % komt; doorzet verlagen als het geplande reinigen vóór
+de dag valt waarop TV-101 ook bij 90 % op 100 % komt (dag 179), en het
+productieverlies (1 − f)·dagen niet groter is dan een extra stop (3 dagen); anders
+reinigen. De situatie "dag 160, reinigen over 25 dagen" laat zien dat verlagen dan
+niet meer helpt, ook al kost het weinig: de overbrugging is te kort.
 
 **Waarom niet de stoomdruk verhogen?** De manteldruk kan niet boven de leidingdruk
 komen ([W4], [W10]). De mantel heeft een ontwerpdruk en een veiligheidsklep; een
@@ -658,7 +690,7 @@ Referentie: schone E-101, dag 0. Richting met een drempel van 0,5 %.
 | Oorzaak | PT-102 | TV-101 | FT-103 | PDT-104 | Q | Onderkoeling |
 |---|---|---|---|---|---|---|
 | Geen (dag 0) | 2,41 bar(a) | 50,6 % | 98,3 m³/h | 0,77 bar | 1 021 kW | 0 K |
-| Vervuiling, dag 60 | 7,57 ↑ | 48,4 | 80,0 ↓ | 1,22 ↑ | 831 ↓ | 0 K |
+| Vervuiling, dag 60 | 6,20 ↑ | 46,2 | 84,7 ↓ | 1,11 ↑ | 880 ↓ | 0 K |
 | Lucht, y = 0,05 | 4,06 ↑ | 51,7 | 98,3 = | 0,77 = | 1 021 = | 1,8 K |
 | Ondergelopen, φ = 0,40 | 3,33 ↑ | 48,3 | 98,3 = | 0,77 = | 1 021 = | 32,4 K |
 | Versleten waaier, s = 0,20 | 2,37 ↓ | 47,2 | 91,8 ↓ | 0,68 ↓ | 954 ↓ | 0 K |
@@ -673,13 +705,14 @@ Referentie: schone E-101, dag 0. Richting met een drempel van 0,5 %.
 | Procesmedium | ρ 850 kg/m³, c_p 2,2 kJ/(kg·K), μ 0,8 mPa·s, λ 0,13 W/(m·K) |
 | Temperaturen | T_in 95 °C, setpoint 115 °C |
 | Stoom | leiding 10 bar(a) verzadigd, h_buiten 8 000 W/(m²·K), R_f,buiten 1·10⁻⁴ m²·K/W |
-| Vervuiling | R_f∞ 2,9·10⁻³ m²·K/W, τ 60 dagen, λ_vuil 1,0 W/(m·K) |
+| Vervuiling | R_f∞ 0,6·10⁻³ m²·K/W, τ 60 dagen, k 1,7·10⁻⁵ m²·K/W per dag, λ_vuil 1,0 W/(m·K) |
 | Pomp P-101 | H₀ 25 m, V̇_max 150 m³/h (ongewijzigd) |
 | Leidingen | k = 5,6·10⁷ Pa/(m³/s)² → E-101 schoon 65 % van de kringwrijving |
 | Klep TV-101 | Kv_max 34 m³/h, lineair, x_k = 0,45 → schoon 50,6 % open |
 | Storingen | y_half 0,01; h_poel 600 W/(m²·K); c_w 4 200 J/(kg·K); demo-ernst y 0,05, φ 0,40, s 0,20 |
-| Oefening Beslissen | reinigen 3 dagen uit bedrijf; doorzet verlagen naar 90 %; doorgaan bij ≥ 30 dagen marge; 5 situaties met gepland reinigen |
+| Oefening Beslissen | reinigen 3 dagen uit bedrijf; doorzet verlagen naar 90 %; doorgaan bij ≥ 30 dagen marge; 6 situaties met gepland reinigen |
 
-Afgestemd gedrag: TV-101 op 100 % vanaf dag 129; circulatie −28 % tussen dag 0 en 150.
+Afgestemd gedrag: TV-101 op 100 % vanaf dag 120 (bij 90 % doorzet vanaf dag 179);
+circulatie −33 % tussen dag 0 en 150.
 
 Alle getallen zijn zelf gekozen en plausibel, en komen niet van een bestaande installatie.

@@ -638,6 +638,7 @@
     const xk = CFG.valve.criticalPressureDropRatio;
     const rfInf = CFG.fouling.asymptoticResistance;
     const tauS = CFG.fouling.timeConstant, tauD = tauS / DAY;
+    const kLin = CFG.fouling.linearRate || 0;
     const lam = CFG.fouling.depositConductivity;
     const di = M.innerDiameter(ex);
     const pts = B.map((b) => b.p);
@@ -653,7 +654,8 @@
     const mcp = (s) => s.massFlow * fl.heatCapacity;
     const ntu = (s) => s.UA / mcp(s);
     const tsReq = (s) => { const e = Math.exp(-ntu(s)); return (s.setpoint - s.inletTemperature * e) / (1 - e); };
-    const rfTau = M.foulingResistance(tauS, rfInf, tauS);
+    const rfTau = M.foulingResistance(tauS, rfInf, tauS, kLin);
+    const sat = saturationDays();
     const deffTau = M.effectiveDiameter(rfTau, lam, di);
     const pumpMax = fl.density * M.constants.G * CFG.pump.shutoffHead;
     const pipe0 = CFG.piping.resistance * s0.flow * s0.flow;
@@ -688,7 +690,9 @@
       rtot0: rfx(rtot0), rtot150: rfx(rtot150), rdep150: rfx(rdep150), rf150: fmt('rf', p150),
       shareIn0: sharePct(s0, s0.resistances.inside), shareDep150: sharePct(s150, rdep150),
       hin0: fmt('hin', p0), hin150: fmt('hin', p150),
-      rfInf: rfx(rfInf), tau: u('days', tauD, 0), rate0: t('unit.perDay', { v: sci(rfInf / tauD, 2) }),
+      rfInf: rfx(rfInf), tau: u('days', tauD, 0), rate0: t('unit.perDay', { v: sci(rfInf / tauD + kLin * DAY, 2) }),
+      kLin: t('unit.perDay', { v: sci(kLin * DAY, 1) }),
+      day100Reduced: String(sat.reduced), bridgeDays: String(sat.reduced - sat.normal),
       rfTau: rfx(rfTau), deffTau: u('mm', deffTau * 1000, 1), deltaTau: u('mm', ((di - deffTau) / 2) * 1000, 2),
       lambdaDep: t('unit.WmK', { v: num(lam, 1) }),
       delta150: fmt('delta', p150), deff150: fmt('deff', p150),
@@ -1028,26 +1032,31 @@
       });
     },
 
-    // H3: Kern-Seaton
+    // H3: Kern-Seaton (zacht deel) plus lineaire groei (hard deel) [W3]
     vervuiling(root, lab) {
       const F = CFG.fouling, tauD = F.timeConstant / DAY, rInf = F.asymptoticResistance * 1000;
+      const kD = (F.linearRate || 0) * DAY * 1000;   // 10⁻³ m²K/W per dag
+      const soft = (d) => rInf * (1 - Math.exp(-d / tauD));
+      const total = (d) => M.foulingResistance(d * DAY, F.asymptoticResistance, F.timeConstant, F.linearRate) * 1000;
       labFrame(root, daySlider());
       const days = sweep(0, MAX_DAY, 90);
+      const yMax = Math.max(rInf, total(MAX_DAY)) * 1.1;
       bindLab(root, (v) => {
         const p = base()[v.dag].p;
         setOut(root, 'dag', String(v.dag));
         plots(root, [{
-          x: [0, MAX_DAY], y: [0, rInf * 1.3], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
-          hlines: [{ y: rInf, label: lab.end, left: true }],
+          x: [0, MAX_DAY], y: [0, yMax], xLabel: lab.x, yLabel: lab.y, aria: t('lab.svg', { title: lab.title }),
+          hlines: [{ y: rInf, label: lab.end, left: true, below: true }],
           lines: [
-            { pts: [[0, 0], [MAX_DAY, (rInf / tauD) * MAX_DAY]], cls: 'lijn--2', label: lab.linear, at: [tauD * 1.25, rInf * 1.25], dx: 6, dy: 4, anchor: 'start' },
-            { pts: days.map((d) => [d, M.foulingResistance(d * DAY, F.asymptoticResistance, F.timeConstant) * 1000]) },
+            { pts: days.map((d) => [d, soft(d)]), cls: 'lijn--2', label: lab.linear, at: [MAX_DAY * 0.6, rInf * 0.45], dx: 6, dy: 10, anchor: 'start' },
+            { pts: days.map((d) => [d, total(d)]) },
           ],
           dots: [{ x: v.dag, y: p.rf * 1000 }],
         }]);
+        const rate = (d) => (rInf / tauD) * Math.exp(-d / tauD) + kD;
         readouts(root, [
-          val('rf', p), [lab.pctEnd, u('pct', (p.rf * 1000 / rInf) * 100, 0)],
-          [lab.rateNow, u('pct', Math.exp(-v.dag / tauD) * 100, 0)], val('delta', p),
+          val('rf', p), [lab.pctEnd, u('pct', p.rf > 0 ? ((kD * v.dag) / (p.rf * 1000)) * 100 : 0, 0)],
+          [lab.rateNow, u('pct', (rate(v.dag) / rate(0)) * 100, 0)], val('delta', p),
         ]);
       });
     },
@@ -1479,22 +1488,25 @@
   /**
    * Adviesregel:
    * - doorgaan als TV-101 pas over ≥ marge dagen op 100 % komt (of pas na het geplande reinigen);
-   * - doorzet verlagen als overbrugging: TT-101 blijft dan op setpoint tot het geplande reinigen,
-   *   en het productieverlies (1 − f)·dagen is niet groter dan een extra stop;
-   * - anders reinigen.
+   * - doorzet verlagen als eindige overbrugging: ook bij verlaagde doorzet groeit de vervuiling door
+   *   [W3] en komt TV-101 op dag sd.reduced alsnog op 100 %. Verlagen kan dus alleen als het geplande
+   *   reinigen vóór die dag valt, en het productieverlies (1 − f)·dagen niet groter is dan een extra stop;
+   * - anders reinigen (reason 'bridge': de overbrugging is te kort; 'loss': verlagen kost meer dan een stop).
    */
   function decisionAdvice(c) {
     const sd = saturationDays();
     const margin = sd.normal - c.day;
     const loss = (1 - DEC.reducedThroughput) * c.plannedIn;
-    let best;
+    const bridgeEnd = sd.reduced - c.day;       // dagen vanaf nu tot TV-101 ook bij verlaagde doorzet op 100 % staat
+    const bridgeOk = c.plannedIn <= bridgeEnd;
+    let best, reason = null;
     if (margin >= DEC.marginDays || margin >= c.plannedIn) best = 'continue';
-    else if (sd.reduced >= c.day + c.plannedIn && loss <= CFG.demo.cleaningDays) best = 'reduce';
-    else best = 'clean';
+    else if (bridgeOk && loss <= CFG.demo.cleaningDays) best = 'reduce';
+    else { best = 'clean'; reason = bridgeOk ? 'loss' : 'bridge'; }
     const verdict = best === 'continue' ? { continue: 'best', clean: 'ok', reduce: 'bad' }
       : best === 'reduce' ? { reduce: 'best', clean: 'ok', continue: 'bad' }
       : { clean: 'best', reduce: 'ok', continue: 'bad' };
-    return { best, verdict, margin, loss };
+    return { best, verdict, margin, loss, reason, bridgeEnd, reducedDay: sd.reduced };
   }
 
   function decisionOutcomes(c) {
@@ -1541,9 +1553,11 @@
       const vars = {
         margin: a.margin, plan: c.plannedIn, loss: num(a.loss, 1), cd: CFG.demo.cleaningDays,
         f: u('pct', DEC.reducedThroughput * 100, 0), marginRule: DEC.marginDays,
+        bridge: a.bridgeEnd, redDay: a.reducedDay,
       };
       const sat = a.margin <= 0 ? t('oef.dec.adviceSatPrefix') + ' ' : '';
-      const advice = sat + t(`oef.dec.advice.${a.best}`, vars);
+      const key = a.best === 'clean' ? `clean.${a.reason}` : a.best;
+      const advice = sat + t(`oef.dec.advice.${key}`, vars);
       const red = toPoint(M.solveSteadyState(CFG, { time: c.day * DAY, throughputFactor: DEC.reducedThroughput }), 0, c.day);
       const sp = p.sp;
       const ttMin = Math.min(...DEC_KEYS.map((k) => o[k].minTt));
@@ -1559,7 +1573,7 @@
         <div class="oef-terug ${v[dec.choice] === 'best' ? 'is-goed' : v[dec.choice] === 'bad' ? 'is-fout' : ''}">
           <p class="oef-oordeel">${esc(t('oef.dec.yourChoice', { choice: choiceLabel(dec.choice), verdict: t('oef.dec.' + v[dec.choice]) }))}</p>
           <p>${esc(advice)}</p>
-          <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p) }))}</p>
+          <p>${esc(t('oef.dec.reduceNote', { f: vars.f, ft: fmt('ft103', red), ft0: fmt('ft103', p), q: fmt('q', red), q0: fmt('q', p), valve: fmt('valve', red), valve0: fmt('valve', p), redDay: vars.redDay }))}</p>
           <p><strong>${esc(t('oef.dec.steamTitle'))}</strong> ${esc(t('oef.dec.steamNote'))}</p>
         </div>
         <div class="tabelscroll"><table class="lestabel dec-tabel"><caption>${esc(t('oef.dec.caption', { h: o.H }))}</caption><thead><tr>

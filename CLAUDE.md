@@ -62,8 +62,14 @@ Licentie MIT, © 2026 Wouter de Weerd.
 15. Versleten waaier [W15]: H₀·(1 − s) in de pompkromme, V̇_max gelijk.
 16. Lagere doorzet [W16]: `options.throughputFactor` f legt V̇ = f·V̇_werkpunt vast (smoren of lager toerental;
     het overschot aan pompdruk komt terug als throttlePressureDrop). T_in en SP gelijk, dus Q daalt met f.
-    Door de asymptotische vervuiling haalt E-101 met f = 0,9 het setpoint in het model blijvend.
+    Omdat de vervuiling lineair doorgroeit (keuze 17), stelt f = 0,9 het reinigen uit (TV-101 op 100 % op dag 179
+    i.p.v. 120) maar voorkomt het niet: doorzet verlagen is een eindige overbrugging.
     Via `options.faults` {inertFraction, floodedFraction, impellerWear}; met ernst 0 is de uitkomst bit-gelijk aan het basismodel.
+17. Vervuiling [W3] (v1.0.1, 2026-12-10): R_f(t) = R_f∞·(1 − e^(−t/τ)) + k·t. De eerste term is het zachte deel
+    (Kern-Seaton: evenwicht tussen afzetting en wegspoelen), de tweede het harde deel (kristallisatie, spoelt niet weg).
+    Zonder k zou E-101 bij 90 % doorzet blijvend op setpoint blijven; dat leert iets wat niet klopt.
+    Config: R_f∞ = 0,6·10⁻³ m²·K/W, τ = 60 d, k = `linearRate` = 1,7·10⁻⁵ m²·K/W per dag (in SI: per s).
+    Het uitstel bij 90 % (59 dagen) kan in dit model niet veel korter: bij 90 % mag R_f ~40 % hoger worden.
 
 ## Structuur
 
@@ -89,14 +95,14 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
 **Stap 1 — rekenmodel (afgerond 2026-12-09, bijgewerkt 2026-12-10)**
 - Model, config, 44 tests: alle tests slagen.
 - Afgestemd: Kv_max = 34 (schoon 50,6 %), k_leiding = 5,6·10⁷ (E-101 65 %),
-  λ_vuil = 1,0, R_f∞ = 2,9·10⁻³ m²·K/W, τ = 60 d. TV-101 komt op dag 129 op 100 %.
-  De circulatie zakt 28 % tussen dag 0 en dag 150.
+  λ_vuil = 1,0, R_f∞ = 0,6·10⁻³ m²·K/W, τ = 60 d, k = 1,7·10⁻⁵ m²·K/W per dag (v1.0.1; was R_f∞ = 2,9·10⁻³ zonder k).
+  TV-101 komt op dag 120 op 100 % (bij 90 % doorzet op dag 179). De circulatie zakt 33 % tussen dag 0 en dag 150.
 - Leerpunt voor de schermen: bij gesmoorde stroming volgt de klepstand alleen het
   stoomverbruik (licht dalend), terwijl PT-102 ruim verdubbelt. PT-102 is het vroege signaal.
 - Besloten (2026-12-10): h_binnen blijft rekenen met d_eff, zodat hydrauliek en
   warmteoverdracht dezelfde diameter gebruiken. Dit wijkt bewust af van de
   TEMA-conventie (zie [W7]). h_binnen stijgt daardoor met de vervuiling
-  (2 630 → 3 190 W/m²K).
+  (2 630 → 3 240 W/m²K op dag 150).
 
 **Stap 2 — offline leermodule (afgerond 2026-12-10)**
 - `dist/index.html`: één offline bestand (`npm run build`). Bronnen: `src/ui/index.html`,
@@ -143,8 +149,9 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
   `HXApp.diagnosis.newRound(seed)` geeft een herhaalbare ronde (mulberry32).
 - Beslissen (bijgewerkt 2026-12-10): keuzes doorgaan, doorzet verlagen (90 %) of nu reinigen (3 dagen).
   Situaties met een gepland reinigen staan in `config.demo.decision.cases`. Regel: doorgaan als TV-101 pas
-  over ≥ 30 dagen (of na het geplande reinigen) op 100 % komt; doorzet verlagen als TT-101 daarmee tot het
-  geplande reinigen op setpoint blijft en (1 − f)·dagen ≤ 3 dagen stop; anders reinigen. Stoomdruk verhogen
+  over ≥ 30 dagen (of na het geplande reinigen) op 100 % komt; doorzet verlagen als het geplande reinigen vóór
+  de dag valt waarop TV-101 ook bij 90 % op 100 % komt (eindige overbrugging, v1.0.1) en (1 − f)·dagen ≤ 3 dagen
+  stop; anders reinigen (reden 'bridge' of 'loss', elk met een eigen terugkoppeling). 6 situaties. Stoomdruk verhogen
   is bewust géén keuze: de mantel heeft een ontwerpdruk en een veiligheidsklep (staat in de terugkoppeling).
 - Acties per oorzaak staan één keer in de taaltabel (`cause.<oorzaak>.do`); H9 toont ze via {do_<oorzaak>}.
 - Edge-test: storingen via de schuiven met richtingcontrole, volledige diagnoseronde (7/8), beslissen.
@@ -171,6 +178,11 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
 - README bijgewerkt (doelgroep, vier tabbladen met screenshot, offline openen, natuurwetten, licentie),
   CHANGELOG.md, package.json op 1.0.0, git-tag `v1.0.0`.
 - Repo op GitHub: `OPERATORANDAI/warmtewisselaar`, **privé**. GitHub Pages staat nog **niet** aan.
+
+**v1.0.1 — correctie vervuilingsmodel (2026-12-10)**
+- Lineaire term k·t in R_f (modelkeuze 17, [W3]); H3 herschreven (zacht deel spoelt deels weg, hard deel groeit door),
+  mini-interactie H3 toont totaal en zacht deel apart. Adviesregel Beslissen: verlagen is een eindige overbrugging;
+  situatie dag 160 / gepland over 25 dagen toegevoegd. Screenshot `lesboek-h3.png` toegevoegd aan de Edge-test.
 
 ## Release
 

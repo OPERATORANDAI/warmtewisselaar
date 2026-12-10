@@ -47,11 +47,14 @@
       foulingResistance: 1.0e-4,    // m²·K/W, schone stoom
     },
 
-    // Vervuiling binnenzijde (Kern-Seaton)
+    // Vervuiling binnenzijde [W3]: R_f(t) = R_f∞·(1 − e^(−t/τ)) + k·t
+    // Afgestemd (v1.0.1) zodat TV-101 bij 100 % doorzet op dag 120 op 100 % komt, en bij 90 %
+    // doorzet op dag 179: doorzet verlagen stelt het reinigen uit, maar voorkomt het niet.
     fouling: {
-      asymptoticResistance: 2.9e-3, // m²·K/W  (R_f∞, demo: bewust zwaar; afgestemd zodat
-                                    //  TV-101 rond dag 129 op 100 % komt)
+      asymptoticResistance: 0.6e-3, // m²·K/W  (R_f∞: deel dat in evenwicht komt met wegspoelen)
       timeConstant: 60 * DAY,       // s (τ = 60 dagen)
+      linearRate: 1.7e-5 / DAY,     // m²·K/(W·s)  (k = 1,7·10⁻⁵ m²·K/W per dag: harde, kristallijne
+                                    //  afzetting die niet wegspoelt en lineair doorgroeit)
       depositConductivity: 1.0,     // W/(m·K)  (λ_vuil, ordegrootte mineraal ketelsteen/cokes;
                                     //  bepaalt hoe dik de laag is per eenheid R_f)
     },
@@ -97,8 +100,9 @@
           { day: 40, plannedIn: 60 },
           { day: 70, plannedIn: 40 },
           { day: 115, plannedIn: 25 },
-          { day: 120, plannedIn: 45 },
+          { day: 118, plannedIn: 45 },
           { day: 135, plannedIn: 14 },
+          { day: 160, plannedIn: 25 },  // verlagen kost weinig, maar de overbrugging is te kort
         ],
       },
     },

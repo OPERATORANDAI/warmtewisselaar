@@ -159,3 +159,17 @@ test('[W16] lagere doorzet: minder flow en warmte, setpoint langer gehaald', () 
   assert.equal(M.solveSteadyState(cfg, { time: 150 * DAY }).control, 'VALVE_SATURATED');
   assert.equal(M.solveSteadyState(cfg, { time: 150 * DAY, throughputFactor: f }).control, 'ON_SETPOINT');
 });
+
+test('[W3]+[W16] lagere doorzet stelt het reinigen enkele weken uit, maar voorkomt het niet', () => {
+  const f = cfg.demo.decision.reducedThroughput;
+  const satDay = (opts) => {
+    for (let d = 0; d <= cfg.demo.horizonDays; d++) {
+      if (M.solveSteadyState(cfg, Object.assign({ time: d * DAY }, opts)).control === 'VALVE_SATURATED') return d;
+    }
+    return null;
+  };
+  const full = satDay({}), reduced = satDay({ throughputFactor: f });
+  assert.ok(full >= 120 && full <= 150, `100 % doorzet: TV-101 op 100 % op dag ${full}`);
+  assert.ok(reduced !== null, `${f * 100} % doorzet: TV-101 moet binnen ${cfg.demo.horizonDays} dagen alsnog op 100 % komen`);
+  assert.ok(reduced - full >= 21 && reduced - full <= 70, `uitstel ${reduced - full} dagen`);
+});

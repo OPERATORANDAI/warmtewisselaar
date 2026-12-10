@@ -68,7 +68,7 @@ test('laagdikte cilindrisch: R_f = d_i·ln(d_i/d_eff)/(2·λ_vuil) klopt terug',
   approxRel(s.depositThickness, (dIn - s.effectiveDiameter) / 2, 1e-12);
 });
 
-test('Kern-Seaton: monotoon stijgend naar R_f∞, 63 % na één τ', () => {
+test('Kern-Seaton (zonder k): monotoon stijgend naar R_f∞, 63 % na één τ', () => {
   const { asymptoticResistance: rInf, timeConstant: tau } = cfg.fouling;
   let prev = -1;
   for (let d = 0; d <= 600; d += 10) {
@@ -78,6 +78,22 @@ test('Kern-Seaton: monotoon stijgend naar R_f∞, 63 % na één τ', () => {
   }
   approxRel(M.foulingResistance(tau, rInf, tau), rInf * (1 - Math.exp(-1)), 1e-12);
   approxRel(M.foulingResistance(50 * tau, rInf, tau), rInf, 1e-12);
+  assert.equal(M.foulingResistance(tau, rInf, tau, 0), M.foulingResistance(tau, rInf, tau), 'k = 0 is zuiver Kern-Seaton');
+});
+
+test('[W3] R_f = R_f∞·(1 − e^(−t/τ)) + k·t: de laag groeit door, met snelheid k op lange termijn', () => {
+  const { asymptoticResistance: rInf, timeConstant: tau, linearRate: k } = cfg.fouling;
+  assert.ok(k > 0, 'config heeft een lineaire term');
+  for (const d of [1, 30, 60, 120, 180]) {
+    const t = d * DAY;
+    approxRel(M.foulingResistance(t, rInf, tau, k), rInf * (1 - Math.exp(-t / tau)) + k * t, 1e-12, `dag ${d}:`);
+  }
+  // geen eindwaarde: na 10·τ groeit R_f nog steeds met k per seconde
+  const t1 = 10 * tau, t2 = 11 * tau;
+  approxRel((M.foulingResistance(t2, rInf, tau, k) - M.foulingResistance(t1, rInf, tau, k)) / (t2 - t1), k, 1e-3);
+  assert.ok(M.foulingResistance(10 * tau, rInf, tau, k) > rInf);
+  // het model gebruikt beide termen
+  approxRel(M.solveSteadyState(cfg, { time: 90 * DAY }).foulingResistance, M.foulingResistance(90 * DAY, rInf, tau, k), 1e-12);
 });
 
 test('Nusselt: 3,66 laminair, Dittus-Boelter turbulent, continu daartussen', () => {

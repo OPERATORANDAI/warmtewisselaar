@@ -307,8 +307,8 @@ async function main() {
     await evaluate(`document.getElementById('diag-verder').click()`);
     await check('diagnose: eindscore 7 van 8', `/7 van de 8/.test(document.getElementById('diag-inhoud').textContent)`);
     // Beslissen: elke situatie heeft de verwachte beste keuze, en de knop met die keuze krijgt "Beste keuze"
-    const expectedBest = ['continue', 'continue', 'reduce', 'clean', 'reduce'];
-    await check('beslissen: 5 situaties', `HXApp.decision.count() === ${expectedBest.length}`);
+    const expectedBest = ['continue', 'continue', 'reduce', 'clean', 'reduce', 'clean'];
+    await check(`beslissen: ${expectedBest.length} situaties`, `HXApp.decision.count() === ${expectedBest.length}`);
     for (let i = 0; i < expectedBest.length; i++) {
       await check(`beslissen situatie ${i + 1}: beste keuze ${expectedBest[i]}`, `HXApp.decision.best(${i}) === '${expectedBest[i]}'`);
       await evaluate(`HXApp.decision.open(${i})`);
@@ -335,6 +335,11 @@ async function main() {
     await evaluate(`window.HXApp.openLesson(9)`);
     await check('H9: acties per oorzaak en de drie beslissingen', `(() => { const x = document.getElementById('les').textContent; return /Ontlucht de mantel/.test(x) && /Doorzet verlagen/.test(x) && /veiligheidsklep/.test(x); })()`);
     await shot('lesboek-h9');
+    // H3: vervuiling met lineaire groei [W3]; schuif op dag 150, verdieping open
+    await evaluate(`window.HXApp.openLesson(3)`);
+    await check('H3: zacht deel en hard deel, met de formule met k·t', `(() => { const x = document.getElementById('les').textContent; return /groeit door/.test(x) && /k · t/.test(x); })()`);
+    await evaluate(`(() => { const i = document.querySelector('#les .lab input[type=range]'); i.value = 150; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#les details.verdieping').open = true; window.scrollTo(0, 0); })()`);
+    await shot('lesboek-h3');
     // Links vanuit het schema en de simulator
     await ui.tab('schema'); await ui.pick('tv101');
     await evaluate(`document.querySelector('#info a[data-les]').click()`);

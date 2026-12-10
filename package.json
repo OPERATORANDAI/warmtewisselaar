@@ -1,6 +1,6 @@
 {
   "name": "warmtewisselaar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Interactieve leermodule voor procesoperators: stoomverwarmde warmtewisselaar die dichtslibt.",
   "license": "MIT",
