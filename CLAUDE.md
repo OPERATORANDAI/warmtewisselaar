@@ -177,7 +177,9 @@ docs/wetten.md    alle formules met eenheden, geldigheid en bron ([W1]..[W16])
 **v1.0.0 — release (2026-12-10)**
 - README bijgewerkt (doelgroep, vier tabbladen met screenshot, offline openen, natuurwetten, licentie),
   CHANGELOG.md, package.json op 1.0.0, git-tag `v1.0.0`.
-- Repo op GitHub: `OPERATORANDAI/warmtewisselaar`, **privé**. GitHub Pages staat nog **niet** aan.
+- Repo op GitHub: `OPERATORANDAI/warmtewisselaar`. Sinds 2026-12-10 **openbaar**, met GitHub Pages vanaf main, map /
+  (root): https://operatorandai.github.io/warmtewisselaar/ (serveert `index.html` uit de hoofdmap). Vóór openbaar maken
+  is de hele geschiedenis gecontroleerd op bedrijfsnamen, e-mailadressen (alleen het noreply-adres) en geheimen.
 
 **v1.0.1 — correctie vervuilingsmodel (2026-12-10)**
 - Lineaire term k·t in R_f (modelkeuze 17, [W3]); H3 herschreven (zacht deel spoelt deels weg, hard deel groeit door),

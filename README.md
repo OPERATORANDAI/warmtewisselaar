@@ -21,7 +21,14 @@ basistekst gebruikt gewone taal en hoogstens één eenvoudige formule per hoofds
 hoofdstuk heeft een inklapbaar blok "Verdieping (VaPro B)" met formules, eenheden en een
 rekenvoorbeeld.
 
-## Openen (offline)
+## Online openen
+
+**https://operatorandai.github.io/warmtewisselaar/**
+
+De module draait direct in je browser, ook op een telefoon. Er wordt niets opgeslagen of
+verstuurd.
+
+## Offline openen
 
 1. Download of kloon deze repository.
 2. Dubbelklik op **`index.html`** in de hoofdmap.
